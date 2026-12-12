@@ -649,7 +649,7 @@ async function startApp() {
   if (callbackSession && /^[a-f0-9]{64}$/i.test(callbackSession)) {
     sessionId = callbackSession;
     sessionStorage.setItem(SESSION_KEY, sessionId);
-    history.replaceState(null, "", `${location.pathname}${location.search}${location.hash.split("&").filter(part => !part.startsWith("gh_session=")).join("&")}`);
+    history.replaceState(null, "", location.pathname + location.search);
   }
   const button = document.getElementById("auth-button");
   const status = document.getElementById("auth-status");
