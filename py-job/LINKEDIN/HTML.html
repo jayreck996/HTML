@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>py-job — LinkedIn Applications</title>
+  <style>
+    :root {
+      --c-bg:        #0d1117;
+      --c-surface:   #161b22;
+      --c-surface2:  #21262d;
+      --c-hover:     #1c2128;
+      --c-border:    #30363d;
+      --c-text:      #e6edf3;
+      --c-muted:     #8b949e;
+      --c-accent:    #58a6ff;
+      --c-green:     #3fb950;
+      --c-green-28:  rgba(63, 185, 80, 0.28);
+      --c-yellow:    #d29922;
+      --c-red:       #f85149;
+      --c-btn-green: #238636;
+      --c-btn-green-h: #2ea043;
+      --c-badge-applied-bg: #1a4a2e; --c-badge-applied-fg: #3fb950;
+      --c-badge-pending-bg: #21262d; --c-badge-pending-fg: #8b949e;
+      --c-badge-review-bg:  #3d2a00; --c-badge-review-fg:  #d29922;
+      --c-badge-failed-bg:  #3d1215; --c-badge-failed-fg:  #f85149;
+      --c-badge-archived-bg: #30363d; --c-badge-archived-fg: #8b949e;
+    }
+    [data-theme="light"] {
+      --c-bg:        #ffffff;
+      --c-surface:   #f6f8fa;
+      --c-surface2:  #eaeef2;
+      --c-hover:     #f3f6f9;
+      --c-border:    #d0d7de;
+      --c-text:      #1f2328;
+      --c-muted:     #636e7b;
+      --c-accent:    #0969da;
+      --c-green:     #1a7f37;
+      --c-green-28:  rgba(26, 127, 55, 0.28);
+      --c-yellow:    #9a6700;
+      --c-red:       #cf222e;
+      --c-btn-green: #1a7f37;
+      --c-btn-green-h: #218a3a;
+      --c-badge-applied-bg: #dafbe1; --c-badge-applied-fg: #1a7f37;
+      --c-badge-pending-bg: #f0f0f0; --c-badge-pending-fg: #57606a;
+      --c-badge-review-bg:  #fff8c5; --c-badge-review-fg:  #9a6700;
+      --c-badge-failed-bg:  #ffebe9; --c-badge-failed-fg:  #cf222e;
+      --c-badge-archived-bg: #eaeef2; --c-badge-archived-fg: #57606a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--c-bg);
+      color: var(--c-text);
+      min-height: 100vh;
+      transition: background .2s, color .2s;
+    }
+
+    header {
+      background: var(--c-surface);
+      border-bottom: 1px solid var(--c-border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 16px; font-weight: 600; }
+    header .sub { font-size: 13px; color: var(--c-muted); margin-left: auto; }
+    .logo { fill: var(--c-accent); flex-shrink: 0; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+    .dashboard-tabs { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .dashboard-tab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .dashboard-tab-main { font-size: 16px; }
+    .dashboard-tab-group { display: inline-flex; align-items: center; gap: 9px; }
+    .dashboard-tab-icon { width: 42px; justify-content: center; padding-inline: 10px; }
+    .dashboard-tab:hover { color: var(--c-text); }
+    .dashboard-tab[aria-selected="true"] { color: var(--c-accent); }
+    .dashboard-tab:focus-visible { color: var(--c-accent); outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 6px; }
+    .dashboard-tab-icon.is-running { width: auto; min-width: 42px; color: var(--c-green); }
+    .dashboard-tab-running { display: inline-flex; align-items: center; gap: 6px; color: var(--c-green); font-size: 11px; font-weight: 700; }
+    .dashboard-tab-running[hidden] { display: none; }
+    .pull-log-tab-spinner { width: 12px; height: 12px; flex: none; border: 2px solid var(--c-green-28); border-top-color: var(--c-green); border-radius: 50%; animation: pull-log-spin .8s linear infinite; }
+    @keyframes pull-log-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .pull-log-tab-spinner { animation: none; } }
+    @media (max-width: 700px) {
+      header { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+      .dashboard-tabs { order: 3; flex-basis: 100%; border-top: 1px solid var(--c-border); padding-top: 4px; }
+      .dashboard-tab { padding: 8px 10px; font-size: 12px; }
+      .dashboard-tab-main { font-size: 15px; }
+      .dashboard-tab-icon { flex: none; }
+    }
+    .dashboard-tab-panel[hidden] { display: none; }
+    .pull-log-tab-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 14px; }
+    .pull-log-tab-heading h2 { font-size: 16px; font-weight: 650; }
+    .pull-log-tab-heading p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
+    .pull-log-refresh { padding: 6px 10px; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); color: var(--c-text); font-size: 12px; cursor: pointer; }
+    .pull-log-refresh:hover { border-color: var(--c-accent); }
+    .pull-log-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+    .pull-log-list { display: grid; gap: 10px; padding: 2px; }
+    .pull-log-run { border: 1px solid var(--c-border); border-radius: 10px; overflow: hidden; background: var(--c-surface); box-shadow: 0 2px 8px #00000012; }
+    .pull-log-run > summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; color: var(--c-text); background: var(--c-surface2); transition: background .15s; }
+    .pull-log-run > summary::-webkit-details-marker { display: none; }
+    .pull-log-run > summary::before { content: '›'; color: var(--c-muted); font-size: 20px; line-height: 1; transition: transform .15s; }
+    .pull-log-run[open] > summary::before { transform: rotate(90deg); }
+    .pull-log-run > summary:hover { background: var(--c-hover); }
+    .pull-log-heading { flex: 1; min-width: 0; }
+    .pull-log-title { display: block; overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .pull-log-subtitle { display: block; margin-top: 3px; color: var(--c-muted); font-size: 11px; }
+    .pull-log-count { flex: none; padding: 3px 8px; border: 1px solid var(--c-border); border-radius: 999px; color: var(--c-muted); font-size: 11px; font-weight: 600; }
+    .pull-log-entries { display: grid; padding: 4px 14px 8px; }
+    .pull-log-entry { display: grid; grid-template-columns: minmax(100px, 145px) minmax(0, 1fr); gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid var(--c-border); }
+    .pull-log-entry:last-child { border-bottom: 0; }
+    .pull-log-time { padding-top: 2px; color: var(--c-muted); font-size: 11px; white-space: nowrap; }
+    .pull-log-event-main { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .pull-log-event { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c-accent) 14%, transparent); color: var(--c-accent); font-size: 11px; font-weight: 700; }
+    .pull-log-state { color: var(--c-muted); font-size: 12px; }
+    .pull-log-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .pull-log-fact { padding: 3px 7px; border: 1px solid var(--c-border); border-radius: 5px; color: var(--c-muted); font-size: 11px; }
+    .pull-log-diagnostic-panel { margin-top: 9px; border-left: 2px solid var(--c-accent); padding-left: 10px; }
+    .pull-log-diagnostic-panel > summary { color: var(--c-text); font-size: 11px; font-weight: 650; cursor: pointer; }
+    .pull-log-diagnostic-list { display: grid; gap: 8px; margin-top: 8px; }
+    .pull-log-diagnostic-field { padding: 9px 10px; border: 1px solid var(--c-border); border-radius: 7px; background: var(--c-hover); }
+    .pull-log-diagnostic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .pull-log-diagnostic-tag { padding: 2px 6px; border: 1px solid var(--c-border); border-radius: 4px; color: var(--c-muted); font-size: 10px; text-transform: capitalize; }
+    .pull-log-diagnostic-question { color: var(--c-text); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+    .pull-log-diagnostic-detail { margin-top: 5px; color: var(--c-muted); font-size: 11px; overflow-wrap: anywhere; }
+    .pull-log-diagnostic-options { margin-top: 6px; color: var(--c-muted); font-size: 10px; }
+    .pull-log-diagnostic-options summary { cursor: pointer; }
+    .pull-log-raw-toggle { position: relative; margin-top: 7px; padding-right: 32px; color: var(--c-muted); font-size: 11px; cursor: pointer; }
+    .pull-log-raw-toggle:hover { color: var(--c-accent); }
+    .pull-log-copy { position: absolute; top: -4px; right: 0; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); color: var(--c-muted); cursor: pointer; }
+    .pull-log-copy:hover, .pull-log-copy:focus-visible { border-color: var(--c-accent); color: var(--c-accent); outline: none; }
+    .pull-log-copy.copied { border-color: var(--c-green); color: var(--c-green); }
+    .pull-log-copy svg { width: 15px; height: 15px; }
+    .pull-log-raw { margin-top: 7px; padding: 10px; overflow: auto; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-bg); color: var(--c-muted); font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .pull-log-empty { padding: 18px 4px; color: var(--c-muted); font-size: 13px; }
+    @media (max-width: 600px) {
+      .pull-log-entry { grid-template-columns: 1fr; gap: 5px; }
+      .pull-log-time { font-size: 10px; }
+      .pull-log-run > summary { padding: 11px; }
+      .pull-log-entries { padding-inline: 11px; }
+    }
+    .local-preview-note { border: 1px solid var(--c-border); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; color: var(--c-muted); font-size: 14px; }
+    .local-preview-note a { color: var(--c-accent); }
+
+    .stats { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stat-card {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: 8px;
+      padding: 14px 20px;
+      min-width: 110px;
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+    .stat-card:hover, .stat-card.active { border-color: var(--c-accent); }
+    .stat-card .count { font-size: 24px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .stat-card .label { font-size: 12px; color: var(--c-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .stat-card.s-all     .count { color: var(--c-text); }
+    .stat-card.s-applied .count { color: var(--c-green); }
+    .stat-card.s-pending .count { color: var(--c-accent); }
+    .stat-card.s-review  .count { color: var(--c-yellow); }
+    .stat-card.s-archived .count { color: var(--c-muted); }
+    .stat-card .card-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .stat-card .icon { width: 14px; height: 14px; opacity: .7; flex-shrink: 0; }
+    .stat-card.s-all     .icon { color: var(--c-text); }
+    .stat-card.s-applied .icon { color: var(--c-green); }
+    .stat-card.s-pending .icon { color: var(--c-accent); }
+    .stat-card.s-review  .icon { color: var(--c-yellow); }
+    .stat-card.s-archived .icon { color: var(--c-muted); }
+
+    .jobs-search { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+    .jobs-search input { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px;
+      border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-surface); color: var(--c-text); font: inherit; font-size: 14px; }
+    .jobs-search input:focus { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+    mark.search-match { background: #ffe083; color: #242000; border-radius: 2px; padding: 0; }
+    .table-wrap { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 8px; overflow: hidden; }
+    .jobs-table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+    .jobs-table-scroll:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+    #tbl { min-width: 1000px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--c-surface2); }
+    th {
+      padding: 10px 14px; text-align: left; font-weight: 600; color: var(--c-muted);
+      white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    th:hover { color: var(--c-text); }
+    td { padding: 10px 14px; border-top: 1px solid var(--c-surface2); vertical-align: middle; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    tr:hover td { background: var(--c-hover); }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .b-applied  { background: var(--c-badge-applied-bg); color: var(--c-badge-applied-fg); }
+    .b-pending  { background: var(--c-badge-pending-bg); color: var(--c-badge-pending-fg); }
+    .b-review   { background: var(--c-badge-review-bg);  color: var(--c-badge-review-fg); }
+    .b-failed   { background: var(--c-badge-failed-bg);  color: var(--c-badge-failed-fg); }
+    .b-archived { background: var(--c-badge-archived-bg); color: var(--c-badge-archived-fg); }
+
+    .job-title { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .job-title a { color: var(--c-accent); text-decoration: none; font-weight: 500; }
+    .job-title a:hover { text-decoration: underline; }
+    .muted { color: var(--c-muted); font-size: 12px; }
+    .col-loc { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .notes   { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-muted); font-size: 12px; }
+
+    .log-row { display: flex; gap: 16px; margin-bottom: 24px; }
+    .log-panel { flex: 1; min-width: 0; }
+    .log-panel-header {
+      display: flex; align-items: center; gap: 7px;
+      margin-bottom: 8px;
+    }
+    .log-panel-title { font-size: 12px; font-weight: 600; color: var(--c-muted); text-transform: uppercase; letter-spacing: .04em; }
+    .log-panel table { font-size: 12px; }
+    .log-panel td, .log-panel th { padding: 7px 12px; }
+    .log-panel th { cursor: default; }
+    .log-num { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .log-num.pos { color: var(--c-green); }
+    .log-num.warn { color: var(--c-yellow); }
+    .log-num.zero { color: var(--c-muted); }
+    .snapshot-delta { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .snapshot-delta.up { color: var(--c-green); }
+    .snapshot-delta.down { color: var(--c-red); }
+    .snapshot-delta svg { width: 10px; height: 10px; flex-shrink: 0; }
+    .b-scrape { background: var(--c-surface2); color: var(--c-muted); }
+    .b-refresh { background: var(--c-surface2); color: var(--c-accent); }
+    .b-check  { background: var(--c-badge-applied-bg); color: var(--c-badge-applied-fg); }
+    .log-no-pat { text-align: center; padding: 18px; color: var(--c-muted); font-size: 12px; }
+    .snapshot-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--c-muted); }
+    .snapshot-pagination[hidden] { display: none; }
+    .snapshot-pagination button { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 6px; color: var(--c-text); cursor: pointer; padding: 6px 12px; font: inherit; }
+    .snapshot-pagination button:hover:not(:disabled) { background: var(--c-hover); }
+    .snapshot-pagination button:disabled { opacity: .45; cursor: default; }
+    .snapshot-time-diff { display: block; margin-top: 2px; color: var(--c-muted); font-size: 10px; font-variant-numeric: tabular-nums; opacity: .7; }
+
+    @media (max-width: 600px) { .log-row { flex-direction: column; } }
+
+    .msg { text-align: center; padding: 56px; color: var(--c-muted); }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: flex-end;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .btn-run {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: 20px;
+      color: var(--c-muted);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 7px;
+      font-size: 14px; font-weight: 600; padding: 9px 20px;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-run:hover { border-color: var(--c-green); color: var(--c-green); }
+    .btn-run:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-run.confirm { border-color: var(--c-accent); color: var(--c-accent); }
+    .btn-run.running { border-color: var(--c-accent); color: var(--c-accent); animation: pulse-glow 1.4s ease-out infinite; }
+    .btn-run.queued  { border-color: var(--c-green);  color: var(--c-green); }
+    .btn-run.failed  { border-color: var(--c-red);    color: var(--c-red); }
+    .btn-run.spinning svg, .btn-run.running svg { animation: spin .7s linear infinite; }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(88,166,255,.45); }
+      55%       { box-shadow: 0 0 0 6px rgba(88,166,255,.0); }
+    }
+    .btn-refresh, .btn-theme {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: 20px;
+      color: var(--c-muted);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-refresh { padding: 9px 11px; }
+    .btn-theme   { padding: 5px 8px; }
+    .btn-refresh:hover, .btn-theme:hover { border-color: var(--c-accent); color: var(--c-text); }
+    .btn-refresh.spinning svg, .btn-delete.spinning svg, .btn-archive.spinning svg { animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-delete, .btn-archive {
+      background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 20px;
+      color: var(--c-muted); cursor: pointer; display: flex; align-items: center; gap: 7px;
+      font-size: 14px; font-weight: 600; padding: 9px 16px;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-delete:hover, .btn-delete.confirm { border-color: var(--c-red); color: var(--c-red); }
+    .btn-archive:hover, .btn-archive.confirm { border-color: var(--c-yellow); color: var(--c-yellow); }
+    .btn-delete:disabled, .btn-archive:disabled { opacity: .6; cursor: not-allowed; }
+    .more-wrap { display: flex; gap: 8px; align-items: center; position: relative; }
+    #more-btn {
+      background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 20px;
+      color: var(--c-muted); cursor: pointer; display: none; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 600; padding: 9px 14px;
+      transition: border-color .15s, color .15s;
+    }
+    #more-btn:hover { border-color: var(--c-accent); color: var(--c-text); }
+    #workflow-btns { display: flex; gap: 8px; }
+    @media (max-width: 640px) {
+      #more-btn { display: flex; }
+      #workflow-btns {
+        display: none;
+        position: absolute; right: 0; top: calc(100% + 6px);
+        flex-direction: column; min-width: 190px;
+        background: var(--c-surface); border: 1px solid var(--c-border);
+        border-radius: 10px; padding: 6px; gap: 4px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 50;
+      }
+      #workflow-btns.open { display: flex; }
+      #workflow-btns .btn-run { border-radius: 6px; justify-content: flex-start; width: 100%; }
+    }
+    .chk-col { width: 32px; text-align: center; }
+    input[type=checkbox] { cursor: pointer; accent-color: var(--c-accent); width: 15px; height: 15px; }
+
+    /* sun shown in dark mode, moon shown in light mode */
+    .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun  { display: none; }
+    [data-theme="light"] .icon-moon { display: block; }
+
+    #gate {
+      position: fixed; inset: 0;
+      background: var(--c-bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .gate-box {
+      background: var(--c-surface);
+      border: 1px solid var(--c-border);
+      border-radius: 12px;
+      padding: 36px 40px;
+      width: 100%; max-width: 360px;
+      text-align: center;
+    }
+    .gate-box h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .gate-box p  { font-size: 13px; color: var(--c-muted); margin-bottom: 16px; }
+    .gate-login {
+      display: block; width: 100%; background: var(--c-btn-green); border: none;
+      border-radius: 6px; color: #fff; font-size: 14px; font-weight: 600;
+      padding: 10px; text-decoration: none;
+    }
+    .gate-login:hover { background: var(--c-btn-green-h); }
+    .auth-action { border: 1px solid var(--c-border); border-radius: 20px; background: var(--c-surface); color: var(--c-muted); cursor: pointer; padding: 7px 12px; font-size: 12px; }
+    .gate-box button {
+      width: 100%;
+      background: var(--c-btn-green);
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .gate-err { font-size: 12px; color: var(--c-red); margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gate-box">
+    <h2>py-job dashboard</h2>
+    <p id="gate-message">Sign in with GitHub to access private jobs and run logs.</p>
+    <a class="gate-login" href="https://py-job.jayreck996.workers.dev/auth/login">Sign in with GitHub</a>
+    <div class="gate-err" id="gate-err"></div>
+  </div>
+</div>
+
+<header>
+  <svg class="logo" width="20" height="20" viewBox="0 0 16 16">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+  </svg>
+  <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="dashboard-tab dashboard-tab-main" id="jobs-tab" type="button" role="tab" aria-selected="true" aria-controls="jobs-panel" onclick="selectDashboardTab('jobs')">py-job / LinkedIn Applications</button>
+    <span class="dashboard-tab-group" role="presentation">
+      <button class="dashboard-tab dashboard-tab-icon" id="pull-log-tab" type="button" role="tab" aria-label="PULL.log" title="PULL.log" aria-selected="false" aria-controls="pull-log-panel" onclick="selectDashboardTab('pull-log')">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1.75A.75.75 0 0 1 2.75 1h10.5a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75H2.75a.75.75 0 0 1-.75-.75zm2.5 2a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5zm0 3a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5z"/></svg>
+        <span class="dashboard-tab-running" id="pull-log-tab-running" aria-live="polite" hidden><span class="pull-log-tab-spinner" aria-hidden="true"></span>Running</span>
+      </button>
+    </span>
+  </nav>
+  <span class="sub" id="updated"></span>
+  <button class="auth-action" id="auth-action" style="display:none" onclick="signOut()">Sign out</button>
+  <button class="btn-theme" onclick="toggleTheme()" title="Toggle light/dark">
+    <!-- sun: visible in dark mode → click to go light -->
+    <svg class="icon-sun" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
+    </svg>
+    <!-- moon: visible in light mode → click to go dark -->
+    <svg class="icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
+    </svg>
+  </button>
+</header>
+
+<div class="container">
+  <p class="local-preview-note" id="local-preview-note" hidden>
+    Local preview only: live job data, Mac mini status, and workflow controls require the
+    <a href="https://jayreck996.github.io/py-job/LINKEDIN/HTML.html">published dashboard</a>.
+  </p>
+  <section class="dashboard-tab-panel" id="jobs-panel" role="tabpanel" aria-labelledby="jobs-tab">
+  <div class="log-row" id="log-row" style="display:none">
+    <div class="log-panel">
+      <div class="log-panel-header">
+        <span class="log-panel-title">Job snapshots</span>
+      </div>
+      <div class="table-wrap">
+        <table id="snapshot-tbl">
+          <thead><tr>
+            <th>Run</th><th>Type</th><th>Mode</th><th>Pending</th><th>Reviewed</th><th>Applied</th><th>Archived</th><th>Deleted</th>
+          </tr></thead>
+          <tbody id="snapshot-body"></tbody>
+        </table>
+      </div>
+      <nav class="snapshot-pagination" id="snapshot-pagination" aria-label="Snapshot pages" hidden>
+        <button id="snapshot-prev" type="button" onclick="changeSnapshotPage(-1)" disabled>Previous</button>
+        <span id="snapshot-page-label" role="status" aria-live="polite">Page 1 of 1</span>
+        <button id="snapshot-next" type="button" onclick="changeSnapshotPage(1)" disabled>Next</button>
+      </nav>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <button class="btn-archive" id="archive-btn" onclick="archiveSelected()" style="display:none" disabled>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M0 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5V5a1 1 0 0 1-1-1zm2 3v7.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V5zm13-3H1v2h14zM5 7.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/>
+      </svg>
+      <span id="archive-label">Archive</span>
+    </button>
+    <button class="btn-delete" id="delete-btn" onclick="deleteSelected()" style="display:none" disabled>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+      </svg>
+      <span id="delete-label">Delete</span>
+    </button>
+    <button class="btn-refresh" id="refresh-btn" onclick="loadData()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+        <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+      </svg>
+    </button>
+    <div class="more-wrap">
+      <button id="more-btn" onclick="toggleMoreMenu()">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/>
+        </svg>
+        More
+      </button>
+      <div id="workflow-btns">
+        <button class="btn-run" id="scrape-btn" onclick="triggerWorkflow('scrape.yml','scrape-btn','Scrape')">
+          <svg id="scrape-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+          </svg>
+          <span id="scrape-btn-label">Scrape</span>
+        </button>
+        <button class="btn-run" id="pending-btn" onclick="triggerWorkflow('pending.yml','pending-btn','Apply pending')">
+          <svg id="pending-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>
+          </svg>
+          <span id="pending-btn-label">Apply pending</span>
+        </button>
+        <button class="btn-run" id="review-btn" onclick="triggerWorkflow('review.yml','review-btn','Retry review')">
+          <svg id="review-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9"/>
+            <path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z"/>
+          </svg>
+          <span id="review-btn-label">Retry review</span>
+        </button>
+        <button class="btn-run" id="applied-btn" onclick="triggerWorkflow('applied.yml','applied-btn','Applied')">
+          <svg id="applied-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+            <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
+          </svg>
+          <span id="applied-btn-label">Applied</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="jobs-search" role="search" aria-label="Search jobs">
+      <input id="jobs-search" type="search" placeholder="Search status, job, company, location, dates or notes…"
+        maxlength="200" autocomplete="off" aria-label="Search jobs" aria-controls="tbl"
+        oninput="setJobSearch(this.value)" onkeydown="if(event.key === 'Escape') { this.value = ''; setJobSearch(''); }">
+  </div>
+  <div class="table-wrap jobs-table-scroll" tabindex="0" role="region" aria-label="Jobs table">
+    <div class="msg" id="msg">Loading…</div>
+    <table id="tbl" style="display:none">
+      <thead><tr>
+        <th class="chk-col"><input type="checkbox" id="chk-all" onclick="toggleSelectAll(this)"></th>
+        <th data-k="status">Status</th>
+        <th data-k="title">Job</th>
+        <th data-k="company">Company</th>
+        <th data-k="location">Location</th>
+        <th data-k="scraped_at">Scraped</th>
+        <th data-k="applied_at">Applied</th>
+        <th>Notes</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  </section>
+  <section class="dashboard-tab-panel" id="pull-log-panel" role="tabpanel" aria-labelledby="pull-log-tab" hidden>
+    <div class="pull-log-tab-heading">
+      <div><h2>PULL.log</h2><p>Live workflow and Mac mini polling events</p></div>
+      <div class="pull-log-actions">
+        <button class="pull-log-refresh" id="pull-log-sort" type="button" aria-label="Log order: oldest to newest" aria-pressed="false" onclick="togglePullLogSort()">Oldest → newest</button>
+        <button class="pull-log-refresh" type="button" onclick="loadPullLog()">Refresh</button>
+      </div>
+    </div>
+    <div class="pull-log-list" id="pull-log-list"></div>
+  </section>
+</div>
+
+<script>
+  const API_URL = 'https://py-job.jayreck996.workers.dev';
+  const SESSION_KEY = 'py-job-session';
+  const LOCAL_PREVIEW = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+  const LOCAL_PREVIEW_MESSAGE = 'Live dashboard data and workflow actions are available on the published dashboard.';
+  let sessionId = sessionStorage.getItem(SESSION_KEY) || '';
+  let jobs = [], filter = 'all', sortK = 'updated_at', sortAsc = false;
+  let jobSearch = '';
+  let _pullLogLoading = false;
+  let pullLogNewestFirst = false;
+  const _collapsedPullRuns = new Set();
+  const _expandedPullRawEvents = new Set();
+  let selectedIds = new Set();
+  let _deleteConfirmTimer = null;
+  let _archiveConfirmTimer = null;
+  const _runConfirmTimers = {};
+  let _snapshotLog = [], _snapshotPage = 1;
+  const LOG_PAGE = 5;
+
+  const BADGE = {
+    applied:        ['b-applied',  'Applied'],
+    pending:        ['b-pending',  'Pending'],
+    'needs-review': ['b-review',   'Needs review'],
+    failed:         ['b-failed',   'Failed'],
+    archived:       ['b-archived', 'Archived'],
+  };
+  const CARD_CLS = { all:'s-all', pending:'s-pending', 'needs-review':'s-review', applied:'s-applied', archived:'s-archived' };
+  const CARD_LBL = { all:'Total', pending:'Pending', 'needs-review':'Flagged', applied:'Applied', archived:'Archived' };
+  const CARD_ICON = {
+    all:          `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
+    pending:      `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 15.5"/></svg>`,
+    'needs-review':`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    applied:      `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    archived:     `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>`,
+  };
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    })[ch]);
+  }
+
+  function selectDashboardTab(name) {
+    const pullLog = name === 'pull-log';
+    document.getElementById('jobs-tab').setAttribute('aria-selected', String(!pullLog));
+    document.getElementById('pull-log-tab').setAttribute('aria-selected', String(pullLog));
+    document.getElementById('jobs-panel').hidden = pullLog;
+    document.getElementById('pull-log-panel').hidden = !pullLog;
+    if (pullLog) loadPullLog();
+  }
+
+  async function api(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (sessionId) headers.Authorization = `Bearer ${sessionId}`;
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${API_URL}${path}`, { ...options, headers, cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    return data;
+  }
+
+  function splitLine(line) {
+    const out = []; let cur = '', q = false, i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (q) {
+        if (c === '"' && line[i+1] === '"') { cur += '"'; i += 2; }
+        else if (c === '"') { q = false; i++; }
+        else { cur += c; i++; }
+      } else {
+        if (c === '"') { q = true; i++; }
+        else if (c === ',') { out.push(cur); cur = ''; i++; }
+        else { cur += c; i++; }
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
+    if (!lines.length) return [];
+    const headers = splitLine(lines[0]).map(h => h.trim());
+    return lines.slice(1).map(line => {
+      const vals = splitLine(line);
+      return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? '').trim()]));
+    });
+  }
+
+  function fmtDate(s) {
+    if (!s) return '—';
+    const d = new Date(s);
+    return isNaN(d) ? s : d.toLocaleDateString('en-NZ', { day:'numeric', month:'short', year:'2-digit' });
+  }
+
+  function safeJobUrl(value) {
+    try {
+      const url = new URL(value);
+      return ['http:', 'https:'].includes(url.protocol) ? escapeHtml(url.href) : '';
+    } catch { return ''; }
+  }
+
+  function renderStats() {
+    const c = {
+      all:            jobs.length,
+      pending:        jobs.filter(j => j.status === 'pending').length,
+      'needs-review': jobs.filter(j => j.status === 'needs-review' || j.status === 'failed').length,
+      applied:        jobs.filter(j => j.status === 'applied').length,
+      archived:       jobs.filter(j => j.status === 'archived').length,
+    };
+    document.getElementById('stats').innerHTML = Object.keys(CARD_LBL).map(k =>
+      `<div class="stat-card ${CARD_CLS[k]}${filter===k?' active':''}" onclick="setFilter('${k}')">
+        <div class="card-header">${CARD_ICON[k]}<div class="label">${CARD_LBL[k]}</div></div>
+        <div class="count">${c[k]??0}</div>
+      </div>`
+    ).join('');
+  }
+
+  function searchPattern() {
+    return new RegExp(jobSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  }
+
+  function highlightJobText(value) {
+    const text = String(value ?? '');
+    if (!jobSearch) return escapeHtml(text);
+    let result = '', previous = 0;
+    for (const match of text.matchAll(searchPattern())) {
+      result += escapeHtml(text.slice(previous, match.index)) +
+        `<mark class="search-match">${escapeHtml(match[0])}</mark>`;
+      previous = match.index + match[0].length;
+    }
+    return result + escapeHtml(text.slice(previous));
+  }
+
+  function jobMatchesSearch(job) {
+    if (!jobSearch) return true;
+    const label = (BADGE[job.status] || [null, job.status])[1];
+    return [job.status, label, job.title, job.company, job.location, job.notes,
+      fmtDateTime(job.scraped_at), fmtDate(job.applied_at)]
+      .some(value => searchPattern().test(String(value ?? '')));
+  }
+
+  function setJobSearch(value) {
+    jobSearch = value.trim();
+    selectedIds.clear();
+    renderTable();
+    _updateDeleteBtn();
+  }
+
+  function renderTable() {
+    const rows = jobs
+      .filter(j => {
+        if (!jobMatchesSearch(j)) return false;
+        if (filter === 'all') return true;
+        if (filter === 'needs-review') return j.status === 'needs-review' || j.status === 'failed';
+        return j.status === filter;
+      })
+      .sort((a, b) => {
+        const val = j => sortK === 'updated_at'
+          ? (j.applied_at || j.scraped_at || '')
+          : (j[sortK] || '');
+        const av = val(a).toLowerCase(), bv = val(b).toLowerCase();
+        return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+      });
+    const tbl = document.getElementById('tbl');
+    const msg = document.getElementById('msg');
+    if (!rows.length) {
+      document.getElementById('tbody').innerHTML = '';
+      _updateSelectAll();
+      tbl.style.display='none'; msg.style.display=''; msg.textContent='No jobs match.'; return;
+    }
+    tbl.style.display=''; msg.style.display='none';
+    document.getElementById('tbody').innerHTML = rows.map(j => {
+      const [bcls, blbl] = BADGE[j.status] ?? ['b-pending', j.status];
+      const href = safeJobUrl(j.url);
+      const title = escapeHtml(j.title);
+      return `<tr>
+        <td class="chk-col"><input type="checkbox" class="row-chk" data-id="${escapeHtml(j.job_id)}" onchange="onRowCheck(this)"></td>
+        <td><span class="badge ${bcls}">${highlightJobText(blbl)}</span></td>
+        <td class="job-title">${href ? `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${title}">${highlightJobText(j.title)}</a>` : highlightJobText(j.title)}</td>
+        <td title="${escapeHtml(j.company)}">${highlightJobText(j.company)}</td>
+        <td class="muted col-loc" title="${escapeHtml(j.location||'')}">${highlightJobText(j.location||'—')}</td>
+        <td class="muted">${highlightJobText(fmtDateTime(j.scraped_at))}</td>
+        <td class="muted">${highlightJobText(fmtDate(j.applied_at))}</td>
+        <td class="notes" title="${escapeHtml(j.notes||'')}">${highlightJobText(j.notes||'')}</td>
+      </tr>`;
+    }).join('');
+    document.querySelectorAll('.row-chk').forEach(c => { if (selectedIds.has(c.dataset.id)) c.checked = true; });
+    _updateSelectAll();
+  }
+
+  function onRowCheck(cb) {
+    if (cb.checked) selectedIds.add(cb.dataset.id); else selectedIds.delete(cb.dataset.id);
+    _updateDeleteBtn(); _updateSelectAll();
+  }
+
+  function toggleSelectAll(cb) {
+    document.querySelectorAll('.row-chk').forEach(c => {
+      c.checked = cb.checked;
+      if (cb.checked) selectedIds.add(c.dataset.id); else selectedIds.delete(c.dataset.id);
+    });
+    _updateDeleteBtn();
+  }
+
+  function _updateSelectAll() {
+    const all = [...document.querySelectorAll('.row-chk')];
+    const el = document.getElementById('chk-all');
+    if (el) el.checked = all.length > 0 && all.every(c => c.checked);
+  }
+
+  function _updateDeleteBtn() {
+    const n = selectedIds.size;
+    const del = document.getElementById('delete-btn');
+    del.style.display = n > 0 ? '' : 'none';
+    del.disabled = false;
+    if (_deleteConfirmTimer) { clearTimeout(_deleteConfirmTimer); _deleteConfirmTimer = null; del.classList.remove('confirm'); }
+    document.getElementById('delete-label').textContent = `Delete (${n})`;
+    const arc = document.getElementById('archive-btn');
+    arc.style.display = n > 0 ? '' : 'none';
+    arc.disabled = false;
+    if (_archiveConfirmTimer) { clearTimeout(_archiveConfirmTimer); _archiveConfirmTimer = null; arc.classList.remove('confirm'); }
+    document.getElementById('archive-label').textContent = `Archive (${n})`;
+  }
+
+  function deleteSelected() {
+    const btn = document.getElementById('delete-btn');
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      document.getElementById('delete-label').textContent = `Confirm (${selectedIds.size})?`;
+      _deleteConfirmTimer = setTimeout(() => {
+        btn.classList.remove('confirm');
+        document.getElementById('delete-label').textContent = `Delete (${selectedIds.size})`;
+        _deleteConfirmTimer = null;
+      }, 4000);
+      return;
+    }
+    clearTimeout(_deleteConfirmTimer); _deleteConfirmTimer = null;
+
+    const toDelete = [...selectedIds];
+    const previous = jobs;
+    jobs = jobs.filter(j => !selectedIds.has(j.job_id));
+    selectedIds.clear();
+    renderStats(); renderTable(); _updateDeleteBtn();
+    btn.style.display = ''; btn.disabled = true; btn.classList.add('spinning');
+    document.getElementById('delete-label').textContent = 'Syncing…';
+    api('/api/jobs/delete', { method: 'POST', body: JSON.stringify({ job_ids: toDelete }) })
+      .then(() => { _showDeleteDone('ok'); loadLogs(); })
+      .catch(error => {
+        console.error('Delete failed:', error);
+        jobs = previous;
+        renderStats(); renderTable();
+        _showDeleteDone('error');
+      });
+  }
+
+  function _showDeleteDone(state) {
+    const btn = document.getElementById('delete-btn');
+    btn.classList.remove('spinning'); btn.disabled = false;
+    if (state === 'error') {
+      btn.classList.add('confirm');
+      document.getElementById('delete-label').textContent = 'Sync failed';
+      setTimeout(() => { btn.style.display = 'none'; btn.classList.remove('confirm'); }, 3000);
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function archiveSelected() {
+    const btn = document.getElementById('archive-btn');
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      document.getElementById('archive-label').textContent = `Confirm (${selectedIds.size})?`;
+      _archiveConfirmTimer = setTimeout(() => {
+        btn.classList.remove('confirm');
+        document.getElementById('archive-label').textContent = `Archive (${selectedIds.size})`;
+        _archiveConfirmTimer = null;
+      }, 4000);
+      return;
+    }
+    clearTimeout(_archiveConfirmTimer); _archiveConfirmTimer = null;
+
+    const toArchive = [...selectedIds];
+    const previous = jobs;
+    jobs = jobs.map(j => selectedIds.has(j.job_id) ? { ...j, status: 'archived' } : j);
+    selectedIds.clear();
+    renderStats(); renderTable(); _updateDeleteBtn();
+    btn.style.display = ''; btn.disabled = true; btn.classList.add('spinning');
+    document.getElementById('archive-label').textContent = 'Syncing…';
+    api('/api/jobs/archive', { method: 'POST', body: JSON.stringify({ job_ids: toArchive }) })
+      .then(() => { _showArchiveDone('ok'); loadLogs(); })
+      .catch(error => {
+        console.error('Archive failed:', error);
+        jobs = previous;
+        renderStats(); renderTable();
+        _showArchiveDone('error');
+      });
+  }
+
+  function _showArchiveDone(state) {
+    const btn = document.getElementById('archive-btn');
+    btn.classList.remove('spinning'); btn.disabled = false;
+    if (state === 'error') {
+      btn.classList.add('confirm');
+      document.getElementById('archive-label').textContent = 'Sync failed';
+      setTimeout(() => { btn.style.display = 'none'; btn.classList.remove('confirm'); }, 3000);
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function toggleMoreMenu() {
+    document.getElementById('workflow-btns').classList.toggle('open');
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.more-wrap'))
+      document.getElementById('workflow-btns').classList.remove('open');
+  });
+
+  function setFilter(f) { filter = f; renderStats(); renderTable(); }
+
+  document.querySelectorAll('th[data-k]').forEach(th =>
+    th.addEventListener('click', () => {
+      const k = th.dataset.k;
+      sortAsc = sortK === k ? !sortAsc : true;
+      sortK = k;
+      renderTable();
+    })
+  );
+
+  function fmtTimeDiff(ms) {
+    const totalMins = Math.floor(ms / 60000);
+    if (totalMins < 1) return '<1m';
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    if (h === 0) return `${m}m`;
+    return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  }
+
+  function fmtDateTime(s) {
+    if (!s) return '—';
+    const d = new Date(s);
+    return isNaN(d) ? s : d.toLocaleDateString('en-NZ', { day:'numeric', month:'short' }) +
+      ' ' + d.toLocaleTimeString('en-NZ', { hour:'2-digit', minute:'2-digit', hour12: false });
+  }
+
+  function logNum(n, cls) {
+    return `<span class="log-num ${cls}">${n ?? '—'}</span>`;
+  }
+
+  function snapshotCells(row, previous) {
+    return ['pending', 'reviewed', 'applied', 'archived', 'deleted'].map(key => {
+      const value = Number(row[key]) || 0;
+      const before = previous && previous[key] !== '' && previous[key] != null ? Number(previous[key]) : NaN;
+      const change = Number.isFinite(before) ? value - before : 0;
+      const arrowUp   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>`;
+      const arrowDown = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="5" x2="19" y2="19"/><polyline points="10 19 19 19 19 10"/></svg>`;
+      const delta = change ? `<span class="snapshot-delta ${change > 0 ? 'up' : 'down'}" title="Change from previous snapshot">${change > 0 ? arrowUp : arrowDown}${Math.abs(change)}</span>` : '';
+      return `<td>${logNum(value, value > 0 ? (key === 'reviewed' ? 'warn' : 'pos') : 'zero')}${delta}</td>`;
+    }).join('');
+  }
+
+  function snapshotTypeLabel(type) {
+    const labels = {
+      scrape: ['b-scrape', 'Scrape'],
+      pending: ['b-pending', 'Pending'],
+      review: ['b-review', 'Review'],
+      applied: ['b-applied', 'Applied'],
+      archive: ['b-archived', 'Archive'],
+      delete: ['b-failed', 'Delete'],
+      refresh: ['b-refresh', 'Refresh'],
+    };
+    const [cls, label] = Object.hasOwn(labels, type) ? labels[type] : ['b-pending', type || 'Unknown'];
+    return `<span class="badge ${cls}">${escapeHtml(label)}</span>`;
+  }
+
+  function snapshotModeLabel(mode) {
+    const labels = { manual: ['b-pending', 'Manual'], auto: ['b-applied', 'Auto'] };
+    const [cls, label] = Object.hasOwn(labels, mode) ? labels[mode] : ['b-pending', 'Unknown'];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+
+  function renderSnapshots() {
+    const pages = Math.max(1, Math.ceil(_snapshotLog.length / LOG_PAGE));
+    _snapshotPage = Math.max(1, Math.min(_snapshotPage, pages));
+    const start = (_snapshotPage - 1) * LOG_PAGE;
+    const rows = _snapshotLog.slice(start, start + LOG_PAGE);
+    document.getElementById('snapshot-body').innerHTML = rows.length ? rows.map((r, index) => {
+      const prev = _snapshotLog[start + index + 1];
+      const diff = prev ? Date.parse(r.timestamp) - Date.parse(prev.timestamp) : 0;
+      const diffStr = diff > 0 ? fmtTimeDiff(diff) : '';
+      return `<tr><td class="muted">${escapeHtml(fmtDateTime(r.timestamp))}${diffStr ? `<span class="snapshot-time-diff">+${escapeHtml(diffStr)}</span>` : ''}</td><td>${snapshotTypeLabel(r.type)}</td><td>${snapshotModeLabel(r.mode)}</td>${snapshotCells(r, prev)}</tr>`;
+    }).join('') : '<tr><td colspan="8" class="log-no-pat">No snapshots yet</td></tr>';
+    document.getElementById('snapshot-pagination').hidden = !_snapshotLog.length;
+    document.getElementById('snapshot-page-label').textContent = `Page ${_snapshotPage} of ${pages}`;
+    document.getElementById('snapshot-prev').disabled = _snapshotPage === 1;
+    document.getElementById('snapshot-next').disabled = _snapshotPage === pages;
+  }
+
+  function changeSnapshotPage(direction) {
+    _snapshotPage += direction;
+    renderSnapshots();
+  }
+
+  function loadLogs() {
+    document.getElementById('log-row').style.display = '';
+    api('/api/logs')
+      .then(data => {
+        _snapshotLog = parseCSV(data.text).sort((a, b) =>
+          (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
+        _snapshotPage = 1;
+        renderSnapshots();
+      })
+      .catch(err => {
+        console.error('loadLogs failed:', err);
+        document.getElementById('snapshot-body').innerHTML =
+          `<tr><td colspan="8" class="log-no-pat">Snapshot error: ${escapeHtml(err.message)}</td></tr>`;
+        document.getElementById('snapshot-pagination').hidden = true;
+      });
+  }
+
+  async function loadPullLog() {
+    const list = document.getElementById('pull-log-list');
+    if (LOCAL_PREVIEW) {
+      list.textContent = LOCAL_PREVIEW_MESSAGE;
+      return;
+    }
+    if (_pullLogLoading) return;
+    _pullLogLoading = true;
+    try {
+      const data = await api('/api/pull-log');
+      const records = data.records || [];
+      const groups = new Map();
+      const lines = String(data.text || '').split(/\r?\n/).filter(Boolean);
+      const eventTime = line => {
+        try {
+          const timestamp = Date.parse(JSON.parse(line).timestamp || '');
+          return Number.isFinite(timestamp) ? timestamp : 0;
+        } catch {
+          return 0;
+        }
+      };
+      lines.sort((a, b) => {
+        const aTime = eventTime(a), bTime = eventTime(b);
+        if (!aTime && bTime) return 1;
+        if (aTime && !bTime) return -1;
+        return (aTime - bTime) * (pullLogNewestFirst ? -1 : 1);
+      });
+      for (const line of lines) {
+        let record = {};
+        try { record = JSON.parse(line); } catch {}
+        const workflow = record.workflow || 'workflow';
+        const runId = record.run_id || 'unknown';
+        const jobId = String(record.job_id || '');
+        const key = JSON.stringify([workflow, runId, jobId || 'run']);
+        if (!groups.has(key)) groups.set(key, { workflow, runId, jobId, jobTitle: '', company: '', lines: [] });
+        const group = groups.get(key);
+        group.jobTitle ||= record.job_title || '';
+        group.company ||= record.company || '';
+        group.lines.push(line);
+      }
+      const rawEventKey = (record, line) => {
+        if (record.event_id) return String(record.event_id);
+        let hash = 2166136261;
+        for (let i = 0; i < line.length; i++) hash = Math.imul(hash ^ line.charCodeAt(i), 16777619);
+        return `${record.workflow || ''}:${record.run_id || ''}:${hash >>> 0}`;
+      };
+      const segments = [...groups.entries()];
+      list.innerHTML = segments.map(([key, group]) => {
+        const open = !_collapsedPullRuns.has(key);
+        const title = group.jobId ? (group.jobTitle || `Job ${group.jobId}`) : `Run ${group.runId}`;
+        const subtitle = group.jobId
+          ? `${group.company || 'Company not provided'} · ${group.workflow}`
+          : group.workflow;
+        const entries = group.lines.map(line => {
+          let record = {};
+          try { record = JSON.parse(line); } catch {}
+          const event = String(record.event || 'log-entry').replace(/-/g, ' ');
+          const timestamp = record.timestamp ? new Date(record.timestamp) : null;
+          const time = timestamp && !Number.isNaN(timestamp.getTime())
+            ? timestamp.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })
+            : 'Time unavailable';
+          const hiddenKeys = new Set(['timestamp', 'workflow', 'run_id', 'event_id', 'event', 'job_id', 'job_title', 'company', 'diagnostics', 'diagnostic_status']);
+          const facts = Object.entries(record).filter(([name, value]) => !hiddenKeys.has(name) && value !== '' && value != null)
+            .map(([name, value]) => `<span class="pull-log-fact">${escapeHtml(name.replace(/_/g, ' '))}: ${escapeHtml(String(value))}</span>`).join('');
+          const diagnosticItems = Array.isArray(record.diagnostics) ? record.diagnostics : [];
+          const rawKey = rawEventKey(record, line);
+          const rawOpen = _expandedPullRawEvents.has(rawKey);
+          const diagnosticMarkup = record.event === 'answer-debug'
+            ? `<details class="pull-log-diagnostic-panel" open><summary>Field diagnostics · ${diagnosticItems.length}${record.diagnostic_status === 'no-fields' ? ' · no field data returned' : ''}</summary>
+              ${diagnosticItems.length ? `<div class="pull-log-diagnostic-list">${diagnosticItems.map(item => `<div class="pull-log-diagnostic-field">
+                <div class="pull-log-diagnostic-meta"><span class="pull-log-diagnostic-tag">${escapeHtml(item.field_type || 'unknown')}</span><span class="pull-log-diagnostic-tag">${escapeHtml(item.outcome || 'unknown')}</span><span class="pull-log-diagnostic-tag">${escapeHtml(item.source || 'unknown')}</span><span class="pull-log-diagnostic-tag">label: ${escapeHtml(item.question_source || 'unknown')}</span><span class="pull-log-diagnostic-tag">page ${escapeHtml(String(item.page || '?'))}</span>${item.required ? '<span class="pull-log-diagnostic-tag">required</span>' : ''}${item.field_issue ? '<span class="pull-log-diagnostic-tag">validation/match issue</span>' : ''}</div>
+                <div class="pull-log-diagnostic-question">${escapeHtml(item.question || 'Unlabelled field')}</div>
+                ${item.selected_option ? `<div class="pull-log-diagnostic-detail">Selected option: ${escapeHtml(item.selected_option)}</div>` : ''}
+                ${item.validation_message ? `<div class="pull-log-diagnostic-detail">Validation: ${escapeHtml(item.validation_message)}</div>` : ''}
+                ${item.preset_key ? `<div class="pull-log-diagnostic-detail">Preset: ${escapeHtml(item.preset_key)}</div>` : ''}
+                ${item.selector_reason ? `<div class="pull-log-diagnostic-detail">Selector: ${escapeHtml(item.selector_reason)} · ${escapeHtml(String(item.elapsed_ms || 0))} ms</div>` : ''}
+                ${Array.isArray(item.options) && item.options.length ? `<details class="pull-log-diagnostic-options"><summary>Options (${item.options.length})</summary><div>${item.options.map(option => escapeHtml(option)).join(' · ')}</div></details>` : ''}
+              </div>`).join('')}</div>` : '<div class="pull-log-diagnostic-detail">The Mac mini did not return field-level diagnostic data for this result.</div>'}</details>`
+            : '';
+          return `<article class="pull-log-entry">
+            <time class="pull-log-time">${escapeHtml(time)}</time>
+            <div class="pull-log-entry-content">
+              <div class="pull-log-event-main"><span class="pull-log-event">${escapeHtml(event)}</span>${record.state ? `<span class="pull-log-state">${escapeHtml(String(record.state))}</span>` : ''}</div>
+              ${facts ? `<div class="pull-log-facts">${facts}</div>` : ''}
+              ${diagnosticMarkup}
+              <details class="pull-log-raw-toggle" data-raw-key="${escapeHtml(rawKey)}"${rawOpen ? ' open' : ''}><summary>View raw event data</summary><button class="pull-log-copy" type="button" aria-label="Copy raw event data" title="Copy raw event data" onclick="copyPullLogRaw(event, this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><pre class="pull-log-raw">${escapeHtml(line)}</pre></details>
+            </div>
+          </article>`;
+        }).join('');
+        return `<details class="pull-log-run" data-run-key="${escapeHtml(key)}"${open ? ' open' : ''}>
+          <summary>
+            <span class="pull-log-heading"><span class="pull-log-title">${escapeHtml(title)}</span><span class="pull-log-subtitle">${escapeHtml(subtitle)}</span></span>
+            <span class="pull-log-count">${group.lines.length} ${group.lines.length === 1 ? 'event' : 'events'}</span>
+          </summary>
+          <div class="pull-log-entries">${entries}</div>
+        </details>`;
+      }).join('');
+      if (!records.length) list.innerHTML = '<div class="pull-log-empty">No polling entries recorded yet.</div>';
+    } catch {
+      list.textContent = LOCAL_PREVIEW ? LOCAL_PREVIEW_MESSAGE : 'Could not load the Mac mini polling log.';
+    } finally {
+      _pullLogLoading = false;
+    }
+  }
+
+  function togglePullLogSort() {
+    pullLogNewestFirst = !pullLogNewestFirst;
+    const button = document.getElementById('pull-log-sort');
+    button.textContent = pullLogNewestFirst ? 'Newest → oldest' : 'Oldest → newest';
+    button.setAttribute('aria-label', `Log order: ${pullLogNewestFirst ? 'newest to oldest' : 'oldest to newest'}`);
+    button.setAttribute('aria-pressed', String(pullLogNewestFirst));
+    loadPullLog();
+  }
+
+  async function copyPullLogRaw(clickEvent, button) {
+    clickEvent.preventDefault();
+    clickEvent.stopPropagation();
+    const raw = button.closest('.pull-log-raw-toggle')?.querySelector('.pull-log-raw')?.textContent || '';
+    const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+    const copiedIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(raw);
+      copied = true;
+    } catch {
+      const fallback = document.createElement('textarea');
+      fallback.value = raw;
+      fallback.setAttribute('readonly', '');
+      fallback.style.position = 'fixed';
+      fallback.style.opacity = '0';
+      document.body.appendChild(fallback);
+      fallback.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      fallback.remove();
+    }
+    button.classList.toggle('copied', copied);
+    button.innerHTML = copied ? copiedIcon : copyIcon;
+    button.setAttribute('aria-label', copied ? 'Raw event data copied' : 'Copy failed');
+    button.title = copied ? 'Copied' : 'Copy failed';
+    window.setTimeout(() => {
+      if (!button.isConnected) return;
+      button.classList.remove('copied');
+      button.innerHTML = copyIcon;
+      button.setAttribute('aria-label', 'Copy raw event data');
+      button.title = 'Copy raw event data';
+    }, 1600);
+  }
+
+  document.getElementById('pull-log-list').addEventListener('toggle', event => {
+    const details = event.target;
+    if (!(details instanceof HTMLDetailsElement)) return;
+    if (details.classList.contains('pull-log-raw-toggle')) {
+      if (details.open) _expandedPullRawEvents.add(details.dataset.rawKey);
+      else _expandedPullRawEvents.delete(details.dataset.rawKey);
+      return;
+    }
+    if (!details.classList.contains('pull-log-run')) return;
+    if (details.open) _collapsedPullRuns.delete(details.dataset.runKey);
+    else _collapsedPullRuns.add(details.dataset.runKey);
+  }, true);
+
+  function fetchJobsCSV() {
+    return api('/api/jobs').then(data => data.text);
+  }
+
+  function loadData() {
+    const btn = document.getElementById('refresh-btn');
+    btn.classList.add('spinning');
+    fetchJobsCSV()
+      .then(text => {
+        jobs = parseCSV(text);
+        loadPullLog();
+        document.getElementById('msg').style.display = 'none';
+        const newest = jobs.map(j => j.scraped_at||j.applied_at).filter(Boolean).sort().pop();
+        if (newest) {
+          const d = new Date(newest);
+          document.getElementById('updated').textContent =
+            'Last data ' + d.toLocaleDateString('en-NZ', { day:'numeric', month:'short', year:'2-digit' });
+        }
+        renderStats();
+        renderTable();
+        loadLogs();
+      })
+      .catch(() => {
+        document.getElementById('msg').textContent = LOCAL_PREVIEW ? LOCAL_PREVIEW_MESSAGE : 'Could not load jobs.csv';
+        loadPullLog();
+        loadLogs();
+      })
+      .finally(() => btn.classList.remove('spinning'));
+  }
+
+  // ── Workflow triggers ────────────────────────────────────────────────────
+  const SVG_SEARCH = '<path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>';
+  const SVG_BOLT   = '<path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>';
+  const SVG_SPIN   = '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".25"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8 1.5A6.5 6.5 0 0 1 14.5 8"/>';
+  const SVG_CHECK  = '<path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>';
+  const SVG_X      = '<path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>';
+  const SVG_CHECK_CIRCLE = '<path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>';
+  const SVG_RETRY = '<path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9"/><path fill-rule="evenodd" d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z"/>';
+  const BTN_DEFAULT_ICON = { 'scrape-btn': SVG_SEARCH, 'pending-btn': SVG_BOLT, 'applied-btn': SVG_CHECK_CIRCLE, 'review-btn': SVG_RETRY };
+  const ALL_RUN_BTNS = ['scrape-btn', 'pending-btn', 'applied-btn', 'review-btn'];
+  const RUN_WORKFLOWS = ['scrape.yml', 'pending.yml', 'applied.yml', 'review.yml'];
+  let _externalWorkflowRunning = false;
+  let _activityPollLoading = false;
+
+  function updatePullLogTabIndicator() {
+    const button = document.getElementById('pull-log-tab');
+    if (!button) return;
+    const dashboardActionRunning = ALL_RUN_BTNS.some(id => {
+      const button = document.getElementById(id);
+      return button && (button.classList.contains('running') || button.classList.contains('spinning'));
+    });
+    const running = _externalWorkflowRunning || dashboardActionRunning;
+    button.classList.toggle('is-running', running);
+    document.getElementById('pull-log-tab-running').hidden = !running;
+    button.setAttribute('aria-busy', String(running));
+    button.setAttribute('aria-label', running ? 'PULL.log, workflow running' : 'PULL.log');
+  }
+
+  async function refreshPullLogActivity() {
+    if (_activityPollLoading || LOCAL_PREVIEW || !sessionId) return;
+    _activityPollLoading = true;
+    try {
+      const results = await Promise.all(RUN_WORKFLOWS.map(async workflow => {
+        try {
+          const data = await api(`/api/workflows?workflow=${encodeURIComponent(workflow)}`);
+          return { ok: true, run: data?.workflow_runs?.[0] || null };
+        } catch { return { ok: false, run: null }; }
+      }));
+      const anyActive = results.some(({ run }) => run && (run.status === 'in_progress' || run.status === 'queued'));
+      if (anyActive || results.every(result => result.ok)) _externalWorkflowRunning = anyActive;
+      updatePullLogTabIndicator();
+    } finally {
+      _activityPollLoading = false;
+    }
+  }
+
+  function _setBtnState(btnId, state, label) {
+    const btn      = document.getElementById(btnId);
+    const icon     = document.getElementById(btnId + '-icon');
+    const lbl      = document.getElementById(btnId + '-label');
+    const others   = ALL_RUN_BTNS.filter(id => id !== btnId).map(id => document.getElementById(id));
+    const refresh  = document.getElementById('refresh-btn');
+    const disable  = b => b && (b.disabled = true);
+    const enable   = b => b && (b.disabled = false);
+    btn.classList.remove('spinning', 'running', 'queued', 'failed', 'confirm');
+    if (_runConfirmTimers[btnId]) { clearTimeout(_runConfirmTimers[btnId]); delete _runConfirmTimers[btnId]; }
+    btn.disabled = false;
+    if (state === 'dispatching') { btn.disabled = true; btn.classList.add('spinning'); icon.innerHTML = SVG_SPIN;  lbl.textContent = label;     others.forEach(disable);  disable(refresh); }
+    if (state === 'running')     { btn.disabled = true; btn.classList.add('running');  icon.innerHTML = SVG_SPIN;  lbl.textContent = 'Running…'; others.forEach(disable);  disable(refresh); }
+    if (state === 'done')        { btn.classList.add('queued');  icon.innerHTML = SVG_CHECK; lbl.textContent = 'Done';   others.forEach(enable); enable(refresh); }
+    if (state === 'failed')      { btn.classList.add('failed');  icon.innerHTML = SVG_X;     lbl.textContent = 'Failed'; others.forEach(enable); enable(refresh); }
+    if (state === 'reset')       { icon.innerHTML = BTN_DEFAULT_ICON[btnId] ?? SVG_SEARCH; lbl.textContent = label;    others.forEach(enable); enable(refresh); }
+    updatePullLogTabIndicator();
+  }
+
+  function _pollRun(workflow, btnId, label, attempt, runId) {
+    if (attempt > 36) { _setBtnState(btnId, 'reset', label); return; } // 6 min timeout
+    const delay = attempt === 0 ? 8000 : 10000;
+    setTimeout(() => {
+      const path = runId
+        ? `/api/workflow-run?run_id=${encodeURIComponent(runId)}`
+        : `/api/workflows?workflow=${encodeURIComponent(workflow)}`;
+      api(path)
+        .then(data => {
+          const run = runId ? data : data?.workflow_runs?.[0];
+          if (!run || run.status !== 'completed') {
+            _pollRun(workflow, btnId, label, attempt + 1, runId);
+            return;
+          }
+          if (run.conclusion === 'success') {
+            _setBtnState(btnId, 'done', label);
+            setTimeout(() => loadData(), 1000);
+          } else {
+            _setBtnState(btnId, 'failed', label);
+          }
+          setTimeout(() => _setBtnState(btnId, 'reset', label), 5000);
+        })
+        .catch(() => _pollRun(workflow, btnId, label, attempt + 1, runId));
+    }, delay);
+  }
+
+  function _syncButtonStates() {
+    [
+      { workflow: 'scrape.yml',  btnId: 'scrape-btn',  label: 'Scrape' },
+      { workflow: 'pending.yml', btnId: 'pending-btn', label: 'Apply pending' },
+      { workflow: 'applied.yml', btnId: 'applied-btn', label: 'Applied' },
+      { workflow: 'review.yml',  btnId: 'review-btn',  label: 'Retry review' },
+    ].forEach(({ workflow, btnId, label }) => {
+      api(`/api/workflows?workflow=${encodeURIComponent(workflow)}`)
+        .then(data => {
+          const run = data?.workflow_runs?.[0];
+          if (run && (run.status === 'in_progress' || run.status === 'queued')) {
+            _setBtnState(btnId, 'running', label);
+            _pollRun(workflow, btnId, label, 0, run.id);
+          }
+        })
+        .catch(() => {});
+    });
+  }
+
+  function _isWorkflowActive(workflow) {
+    return api(`/api/workflows?workflow=${encodeURIComponent(workflow)}`)
+      .then(d => {
+        const run = d?.workflow_runs?.[0];
+        return (run && (run.status === 'in_progress' || run.status === 'queued')) ? run.id : null;
+      })
+      .catch(() => null);
+  }
+
+  function _discoverRunId(workflow, sinceMs, attempt) {
+    if (attempt > 6) return Promise.resolve(null);
+    return new Promise(resolve => setTimeout(resolve, attempt === 0 ? 5000 : 3000))
+      .then(() => api(`/api/workflows?workflow=${encodeURIComponent(workflow)}`))
+      .then(d => {
+        const run = d?.workflow_runs?.find(r => new Date(r.created_at).getTime() >= sinceMs);
+        return run ? run.id : _discoverRunId(workflow, sinceMs, attempt + 1);
+      })
+      .catch(() => null);
+  }
+
+  function triggerWorkflow(workflow, btnId, label) {
+    if (LOCAL_PREVIEW) {
+      document.getElementById('local-preview-note').hidden = false;
+      return;
+    }
+    if (!sessionId) return;
+    const btn = document.getElementById(btnId);
+    if (!btn.classList.contains('confirm')) {
+      btn.classList.add('confirm');
+      document.getElementById(btnId + '-label').textContent = 'Confirm?';
+      _runConfirmTimers[btnId] = setTimeout(() => {
+        btn.classList.remove('confirm');
+        document.getElementById(btnId + '-label').textContent = label;
+        delete _runConfirmTimers[btnId];
+      }, 4000);
+      return;
+    }
+    _setBtnState(btnId, 'dispatching', label);
+    _isWorkflowActive(workflow)
+      .then(runId => {
+        if (runId) {
+          _setBtnState(btnId, 'running', label);
+          _pollRun(workflow, btnId, label, 0, runId);
+          return;
+        }
+        const dispatchedAt = Date.now();
+        return api('/api/workflows/dispatch', {
+          method: 'POST', body: JSON.stringify({ workflow })
+        }).then(() => {
+          _setBtnState(btnId, 'running', label);
+          _discoverRunId(workflow, dispatchedAt, 0)
+            .then(id => _pollRun(workflow, btnId, label, 0, id));
+        }).catch(() => {
+          _setBtnState(btnId, 'failed', label);
+          setTimeout(() => _setBtnState(btnId, 'reset', label), 4000);
+        });
+      })
+      .catch(() => _setBtnState(btnId, 'reset', label));
+  }
+
+  // ── Theme ────────────────────────────────────────────────────────────────
+  const THEME_KEY = 'pyjob_theme';
+
+  function applyTheme(t) {
+    if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    else               document.documentElement.removeAttribute('data-theme');
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    localStorage.setItem(THEME_KEY, next);
+  }
+
+  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+  // ── GitHub sign-in ────────────────────────────────────────────────────────
+  function openDashboard() {
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('auth-action').style.display = '';
+    if (LOCAL_PREVIEW) document.getElementById('local-preview-note').hidden = false;
+    loadData();
+    setInterval(loadPullLog, 3000);
+    setInterval(refreshPullLogActivity, 15000);
+    _syncButtonStates();
+  }
+
+  async function signOut() {
+    try { await api('/auth/logout', { method: 'POST' }); } catch {}
+    sessionStorage.removeItem(SESSION_KEY);
+    location.reload();
+  }
+
+  async function startApp() {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const callbackSession = fragment.get('gh_session');
+    if (callbackSession && /^[a-f0-9]{64}$/i.test(callbackSession)) {
+      sessionId = callbackSession;
+      sessionStorage.setItem(SESSION_KEY, sessionId);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (!sessionId) {
+      if (new URLSearchParams(location.search).has('auth')) {
+        document.getElementById('gate-message').textContent = 'GitHub sign-in was not completed.';
+      }
+      return;
+    }
+    try {
+      const state = await api('/api/session');
+      if (!state.authenticated) throw new Error('Session expired.');
+      openDashboard();
+    } catch (error) {
+      sessionId = '';
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById('gate-message').textContent = error.message || 'Sign in with GitHub to continue.';
+    }
+  }
+
+  startApp().catch(error => {
+    document.getElementById('gate-message').textContent = `Could not start dashboard: ${error.message}`;
+  });
+</script>
+</body>
+</html>
