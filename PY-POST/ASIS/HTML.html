@@ -668,7 +668,7 @@ async function startApp() {
     document.getElementById("posts").innerHTML = '<p class="loading">Sign in with GitHub to load the private review data.</p>';
     return;
   }
-  status.textContent = "Signed in";
+  status.textContent = "";
   button.textContent = "Sign out";
   button.href = "#sign-out";
   button.addEventListener("click", async event => {
