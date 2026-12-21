@@ -25,6 +25,8 @@
       --c-badge-review-bg:  #3d2a00; --c-badge-review-fg:  #d29922;
       --c-badge-failed-bg:  #3d1215; --c-badge-failed-fg:  #f85149;
       --c-badge-archived-bg: #30363d; --c-badge-archived-fg: #8b949e;
+      --c-badge-manual-bg: #3d1a2e; --c-badge-manual-fg: #f778ba;
+      --c-badge-auto-bg:   #2a1a3d; --c-badge-auto-fg:   #c084fc;
     }
     [data-theme="light"] {
       --c-bg:        #ffffff;
@@ -46,6 +48,8 @@
       --c-badge-review-bg:  #fff8c5; --c-badge-review-fg:  #9a6700;
       --c-badge-failed-bg:  #ffebe9; --c-badge-failed-fg:  #cf222e;
       --c-badge-archived-bg: #eaeef2; --c-badge-archived-fg: #57606a;
+      --c-badge-manual-bg: #fce7f3; --c-badge-manual-fg: #be185d;
+      --c-badge-auto-bg:   #f3e8ff; --c-badge-auto-fg:   #7e22ce;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -204,6 +208,8 @@
     .b-review   { background: var(--c-badge-review-bg);  color: var(--c-badge-review-fg); }
     .b-failed   { background: var(--c-badge-failed-bg);  color: var(--c-badge-failed-fg); }
     .b-archived { background: var(--c-badge-archived-bg); color: var(--c-badge-archived-fg); }
+    .b-manual   { background: var(--c-badge-manual-bg);   color: var(--c-badge-manual-fg); }
+    .b-auto     { background: var(--c-badge-auto-bg);     color: var(--c-badge-auto-fg); }
 
     .job-title { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .job-title a { color: var(--c-accent); text-decoration: none; font-weight: 500; }
@@ -892,7 +898,7 @@
   }
 
   function snapshotModeLabel(mode) {
-    const labels = { manual: ['b-pending', 'Manual'], auto: ['b-applied', 'Auto'] };
+    const labels = { manual: ['b-manual', 'Manual'], auto: ['b-auto', 'Auto'] };
     const [cls, label] = Object.hasOwn(labels, mode) ? labels[mode] : ['b-pending', 'Unknown'];
     return `<span class="badge ${cls}">${label}</span>`;
   }
