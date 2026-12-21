@@ -103,6 +103,11 @@
     .pull-log-tab-heading p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
     .pull-log-refresh { padding: 6px 10px; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); color: var(--c-text); font-size: 12px; cursor: pointer; }
     .pull-log-refresh:hover { border-color: var(--c-accent); }
+    .chart-panel-heading { margin: 2px 0 20px; }
+    .chart-panel-heading h2 { font-size: 16px; font-weight: 650; }
+    .chart-panel-heading p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
+    .chart-wrap { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 8px; padding: 16px; }
+    .chart-empty { color: var(--c-muted); font-size: 13px; text-align: center; padding: 48px 0; }
     .pull-log-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
     .pull-log-list { display: grid; gap: 10px; padding: 2px; }
@@ -393,6 +398,9 @@
         <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1.75A.75.75 0 0 1 2.75 1h10.5a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75H2.75a.75.75 0 0 1-.75-.75zm2.5 2a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5zm0 3a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5zm0 3a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5z"/></svg>
         <span class="dashboard-tab-running" id="pull-log-tab-running" aria-live="polite" hidden><span class="pull-log-tab-spinner" aria-hidden="true"></span>Running</span>
       </button>
+      <button class="dashboard-tab dashboard-tab-icon" id="chart-tab" type="button" role="tab" aria-label="Snapshot chart" title="Snapshot chart" aria-selected="false" aria-controls="chart-panel" onclick="selectDashboardTab('chart')">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 0h1v15h15v1H0zm10 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4.9l-3.613 4.417a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61L13.445 4H10.5a.5.5 0 0 1-.5-.5"/></svg>
+      </button>
     </span>
   </nav>
   <span class="sub" id="updated"></span>
@@ -578,11 +586,15 @@
 
   function selectDashboardTab(name) {
     const pullLog = name === 'pull-log';
-    document.getElementById('jobs-tab').setAttribute('aria-selected', String(!pullLog));
+    const chart = name === 'chart';
+    document.getElementById('jobs-tab').setAttribute('aria-selected', String(!pullLog && !chart));
     document.getElementById('pull-log-tab').setAttribute('aria-selected', String(pullLog));
-    document.getElementById('jobs-panel').hidden = pullLog;
+    document.getElementById('chart-tab').setAttribute('aria-selected', String(chart));
+    document.getElementById('jobs-panel').hidden = pullLog || chart;
     document.getElementById('pull-log-panel').hidden = !pullLog;
+    document.getElementById('chart-panel').hidden = !chart;
     if (pullLog) loadPullLog();
+    if (chart) renderChart();
   }
 
   async function api(path, options = {}) {
@@ -905,6 +917,69 @@
       const delta = change ? `<span class="snapshot-delta ${change > 0 ? 'up' : 'down'}" title="Change from previous snapshot">${change > 0 ? arrowUp : arrowDown}${Math.abs(change)}</span>` : '';
       return `<td>${logNum(value, value > 0 ? (key === 'reviewed' ? 'warn' : 'pos') : 'zero')}${delta}</td>`;
     }).join('');
+  }
+
+
+  function renderChart() {
+    const container = document.getElementById('chart-svg-wrap');
+    if (!container) return;
+    const data = [..._snapshotLog].reverse();
+    if (data.length < 2) {
+      container.innerHTML = '<p class="chart-empty">Not enough data to show a graph yet.</p>';
+      return;
+    }
+    const W = 800, H = 340;
+    const PAD = { top: 24, right: 24, bottom: 56, left: 48 };
+    const iW = W - PAD.left - PAD.right;
+    const iH = H - PAD.top - PAD.bottom;
+    const series = [
+      { key: 'applied',  color: '#3fb950', label: 'Applied' },
+      { key: 'pending',  color: '#d29922', label: 'Pending' },
+      { key: 'reviewed', color: '#58a6ff', label: 'Reviewed' },
+      { key: 'archived', color: '#8b949e', label: 'Archived' },
+      { key: 'deleted',  color: '#f85149', label: 'Deleted' },
+    ];
+    const allVals = data.flatMap(r => series.map(s => Number(r[s.key]) || 0));
+    const maxVal = Math.max(...allVals, 1);
+    const xOf = i => PAD.left + (i / (data.length - 1)) * iW;
+    const yOf = v => PAD.top + iH - (v / maxVal) * iH;
+    const lines = series.map(s => {
+      const pts = data.map((r, i) => `${xOf(i).toFixed(1)},${yOf(Number(r[s.key]) || 0).toFixed(1)}`).join(' ');
+      return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+    }).join('');
+    const dots = series.map(s =>
+      data.map((r, i) => {
+        const v = Number(r[s.key]) || 0;
+        const title = `${s.label}: ${v}\n${fmtDateTime(r.timestamp)}`;
+        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.5" fill="${s.color}" opacity=".9"><title>${escapeHtml(title)}</title></circle>`;
+      }).join('')
+    ).join('');
+    const step = Math.max(1, Math.floor(data.length / 6));
+    const xLabels = data.map((r, i) => {
+      if (i % step !== 0 && i !== data.length - 1) return '';
+      const d = new Date(r.timestamp);
+      const lbl = `${d.getMonth()+1}/${d.getDate()}`;
+      return `<text x="${xOf(i).toFixed(1)}" y="${PAD.top + iH + 18}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".55">${lbl}</text>`;
+    }).join('');
+    const yTicks = 4;
+    const yGrid = Array.from({length: yTicks + 1}, (_, i) => {
+      const v = Math.round(maxVal * i / yTicks);
+      const y = yOf(v).toFixed(1);
+      return `<line x1="${PAD.left}" y1="${y}" x2="${PAD.left + iW}" y2="${y}" stroke="currentColor" opacity=".07" stroke-width="1"/>` +
+             `<text x="${PAD.left - 8}" y="${(yOf(v) + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".55">${v}</text>`;
+    }).join('');
+    const legendY = H - 14;
+    const legendW = series.length * 110;
+    const legendX = (W - legendW) / 2;
+    const legend = series.map((s, i) =>
+      `<g transform="translate(${(legendX + i * 110).toFixed(0)},${legendY})">` +
+      `<line x1="0" y1="0" x2="18" y2="0" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round"/>` +
+      `<text x="24" y="4" font-size="11" fill="currentColor" opacity=".8">${s.label}</text></g>`
+    ).join('');
+    container.innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible">` +
+      `<g>${yGrid}</g><g>${lines}</g><g>${dots}</g><g>${xLabels}</g><g>${legend}</g>` +
+      `</svg>`;
   }
 
   function snapshotTypeLabel(type) {
