@@ -964,13 +964,6 @@
       const pts = data.map((r, i) => `${xOf(i).toFixed(1)},${yOf(Number(r[s.key]) || 0).toFixed(1)}`).join(' ');
       return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
     }).join('');
-    const dots = series.map(s =>
-      data.map((r, i) => {
-        const v = Number(r[s.key]) || 0;
-        const title = `${s.label}: ${v}\n${fmtDateTime(r.timestamp)}`;
-        return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3.5" fill="${s.color}" opacity=".9"><title>${escapeHtml(title)}</title></circle>`;
-      }).join('')
-    ).join('');
     const step = Math.max(1, Math.floor(data.length / 6));
     const xLabels = data.map((r, i) => {
       if (i % step !== 0 && i !== data.length - 1) return '';
@@ -995,7 +988,7 @@
     ).join('');
     container.innerHTML =
       `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;overflow:visible">` +
-      `<g>${yGrid}</g><g>${lines}</g><g>${dots}</g><g>${xLabels}</g><g>${legend}</g>` +
+      `<g>${yGrid}</g><g>${lines}</g><g>${xLabels}</g><g>${legend}</g>` +
       `</svg>`;
   }
 
