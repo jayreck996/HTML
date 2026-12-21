@@ -1428,6 +1428,12 @@
     document.getElementById('gate').style.display = 'none';
     document.getElementById('auth-action').style.display = '';
     if (LOCAL_PREVIEW) document.getElementById('local-preview-note').hidden = false;
+    if (LOCAL_PREVIEW) {
+      const loginBase = document.querySelector('.gate-login').href;
+      const loginUrl = new URL(loginBase);
+      loginUrl.searchParams.set('return', location.origin + location.pathname);
+      document.querySelector('.gate-login').href = loginUrl.toString();
+    }
     loadData();
     setInterval(loadPullLog, 3000);
     setInterval(refreshPullLogActivity, 15000);
