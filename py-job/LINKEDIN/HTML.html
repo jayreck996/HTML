@@ -245,6 +245,11 @@
     .snapshot-pagination button { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 6px; color: var(--c-text); cursor: pointer; padding: 6px 12px; font: inherit; }
     .snapshot-pagination button:hover:not(:disabled) { background: var(--c-hover); }
     .snapshot-pagination button:disabled { opacity: .45; cursor: default; }
+    .jobs-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--c-muted); }
+    .jobs-pagination[hidden] { display: none; }
+    .jobs-pagination button { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 6px; color: var(--c-text); cursor: pointer; padding: 6px 12px; font: inherit; }
+    .jobs-pagination button:hover:not(:disabled) { background: var(--c-hover); }
+    .jobs-pagination button:disabled { opacity: .45; cursor: default; }
     .snapshot-time-diff { display: block; margin-top: 2px; color: var(--c-muted); font-size: 10px; font-variant-numeric: tabular-nums; opacity: .7; }
 
     @media (max-width: 600px) { .log-row { flex-direction: column; } }
@@ -509,6 +514,11 @@
       <tbody id="tbody"></tbody>
     </table>
   </div>
+  <nav class="jobs-pagination" id="jobs-pagination" aria-label="Jobs pages" hidden>
+    <button id="jobs-prev" type="button" onclick="changeJobsPage(-1)" disabled>Previous</button>
+    <span id="jobs-page-label" role="status" aria-live="polite">Page 1 of 1</span>
+    <button id="jobs-next" type="button" onclick="changeJobsPage(1)" disabled>Next</button>
+  </nav>
   </section>
   <section class="dashboard-tab-panel" id="pull-log-panel" role="tabpanel" aria-labelledby="pull-log-tab" hidden>
     <div class="pull-log-tab-heading">
@@ -540,6 +550,8 @@
   const _runConfirmTimers = {};
   let _snapshotLog = [], _snapshotPage = 1;
   const LOG_PAGE = 5;
+  let _jobsPage = 1;
+  const JOBS_PAGE = 25;
 
   const BADGE = {
     applied:        ['b-applied',  'Applied'],
@@ -667,12 +679,13 @@
   function setJobSearch(value) {
     jobSearch = value.trim();
     selectedIds.clear();
+    _jobsPage = 1;
     renderTable();
     _updateDeleteBtn();
   }
 
   function renderTable() {
-    const rows = jobs
+    const filtered = jobs
       .filter(j => {
         if (!jobMatchesSearch(j)) return false;
         if (filter === 'all') return true;
@@ -688,11 +701,17 @@
       });
     const tbl = document.getElementById('tbl');
     const msg = document.getElementById('msg');
-    if (!rows.length) {
+    const nav = document.getElementById('jobs-pagination');
+    if (!filtered.length) {
       document.getElementById('tbody').innerHTML = '';
       _updateSelectAll();
+      nav.hidden = true;
       tbl.style.display='none'; msg.style.display=''; msg.textContent='No jobs match.'; return;
     }
+    const pages = Math.max(1, Math.ceil(filtered.length / JOBS_PAGE));
+    _jobsPage = Math.max(1, Math.min(_jobsPage, pages));
+    const start = (_jobsPage - 1) * JOBS_PAGE;
+    const rows = filtered.slice(start, start + JOBS_PAGE);
     tbl.style.display=''; msg.style.display='none';
     document.getElementById('tbody').innerHTML = rows.map(j => {
       const [bcls, blbl] = BADGE[j.status] ?? ['b-pending', j.status];
@@ -711,6 +730,10 @@
     }).join('');
     document.querySelectorAll('.row-chk').forEach(c => { if (selectedIds.has(c.dataset.id)) c.checked = true; });
     _updateSelectAll();
+    nav.hidden = filtered.length <= JOBS_PAGE;
+    document.getElementById('jobs-page-label').textContent = `Page ${_jobsPage} of ${pages}`;
+    document.getElementById('jobs-prev').disabled = _jobsPage === 1;
+    document.getElementById('jobs-next').disabled = _jobsPage === pages;
   }
 
   function onRowCheck(cb) {
@@ -840,13 +863,14 @@
       document.getElementById('workflow-btns').classList.remove('open');
   });
 
-  function setFilter(f) { filter = f; renderStats(); renderTable(); }
+  function setFilter(f) { filter = f; _jobsPage = 1; renderStats(); renderTable(); }
 
   document.querySelectorAll('th[data-k]').forEach(th =>
     th.addEventListener('click', () => {
       const k = th.dataset.k;
       sortAsc = sortK === k ? !sortAsc : true;
       sortK = k;
+      _jobsPage = 1;
       renderTable();
     })
   );
@@ -923,6 +947,11 @@
   function changeSnapshotPage(direction) {
     _snapshotPage += direction;
     renderSnapshots();
+  }
+
+  function changeJobsPage(direction) {
+    _jobsPage += direction;
+    renderTable();
   }
 
   function loadLogs() {
