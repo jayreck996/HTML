@@ -103,9 +103,13 @@
     .pull-log-tab-heading p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
     .pull-log-refresh { padding: 6px 10px; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); color: var(--c-text); font-size: 12px; cursor: pointer; }
     .pull-log-refresh:hover { border-color: var(--c-accent); }
-    .chart-panel-heading { margin: 2px 0 20px; }
-    .chart-panel-heading h2 { font-size: 16px; font-weight: 650; }
-    .chart-panel-heading p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
+    .chart-panel-heading { margin: 2px 0 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .chart-panel-heading-text h2 { font-size: 16px; font-weight: 650; }
+    .chart-panel-heading-text p { margin-top: 3px; color: var(--c-muted); font-size: 12px; }
+    .chart-timeline { display: flex; gap: 4px; flex: none; }
+    .chart-timeline button { padding: 4px 10px; border: 1px solid var(--c-border); border-radius: 6px; background: var(--c-surface); color: var(--c-muted); font-size: 12px; cursor: pointer; }
+    .chart-timeline button:hover { border-color: var(--c-accent); color: var(--c-text); }
+    .chart-timeline button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
     .chart-wrap { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 8px; padding: 16px; }
     .chart-empty { color: var(--c-muted); font-size: 13px; text-align: center; padding: 48px 0; }
     .pull-log-actions { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -540,8 +544,16 @@
   </section>
   <section class="dashboard-tab-panel" id="chart-panel" role="tabpanel" aria-labelledby="chart-tab" hidden>
     <div class="chart-panel-heading">
-      <h2>Snapshot chart</h2>
-      <p>Counts from CSV.csv over time</p>
+      <div class="chart-panel-heading-text">
+        <h2>Snapshot chart</h2>
+        <p>Counts from CSV.csv over time</p>
+      </div>
+      <div class="chart-timeline" role="group" aria-label="Timeline">
+        <button type="button" aria-pressed="false" onclick="changeChartTimeline(7)">7d</button>
+        <button type="button" aria-pressed="false" onclick="changeChartTimeline(14)">14d</button>
+        <button type="button" aria-pressed="false" onclick="changeChartTimeline(30)">30d</button>
+        <button type="button" aria-pressed="true"  onclick="changeChartTimeline(0)">All</button>
+      </div>
     </div>
     <div class="chart-wrap" id="chart-svg-wrap"><p class="chart-empty">No snapshot data yet.</p></div>
   </section>
@@ -573,6 +585,7 @@
   const LOG_PAGE = 5;
   let _jobsPage = 1;
   const JOBS_PAGE = 25;
+  let _chartDays = 0;
 
   const BADGE = {
     applied:        ['b-applied',  'Applied'],
@@ -936,7 +949,8 @@
   function renderChart() {
     const container = document.getElementById('chart-svg-wrap');
     if (!container) return;
-    const data = [..._snapshotLog].reverse();
+    const cutoff = _chartDays > 0 ? Date.now() - _chartDays * 86400000 : 0;
+    const data = [..._snapshotLog].reverse().filter(r => !cutoff || new Date(r.timestamp).getTime() >= cutoff);
     if (!data.length) {
       container.innerHTML = '<p class="chart-empty">Loading snapshot data…</p>';
       return;
@@ -954,7 +968,6 @@
       { key: 'pending',  color: '#d29922', label: 'Pending' },
       { key: 'reviewed', color: '#58a6ff', label: 'Reviewed' },
       { key: 'archived', color: '#8b949e', label: 'Archived' },
-      { key: 'deleted',  color: '#f85149', label: 'Deleted' },
     ];
     const allVals = data.flatMap(r => series.map(s => Number(r[s.key]) || 0));
     const maxVal = Math.max(...allVals, 1);
@@ -1037,6 +1050,14 @@
   function changeJobsPage(direction) {
     _jobsPage += direction;
     renderTable();
+  }
+
+  function changeChartTimeline(days) {
+    _chartDays = days;
+    document.querySelectorAll('.chart-timeline button').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.textContent.trim() === (days === 0 ? 'All' : days + 'd')));
+    });
+    renderChart();
   }
 
   function loadLogs() {
