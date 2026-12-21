@@ -545,6 +545,12 @@
   const SESSION_KEY = 'py-job-session';
   const LOCAL_PREVIEW = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
   const LOCAL_PREVIEW_MESSAGE = 'Live dashboard data and workflow actions are available on the published dashboard.';
+  if (LOCAL_PREVIEW) {
+    const _loginEl = document.querySelector('.gate-login');
+    const _loginUrl = new URL(_loginEl.href);
+    _loginUrl.searchParams.set('return', location.origin + location.pathname);
+    _loginEl.href = _loginUrl.toString();
+  }
   let sessionId = sessionStorage.getItem(SESSION_KEY) || '';
   let jobs = [], filter = 'all', sortK = 'updated_at', sortAsc = false;
   let jobSearch = '';
@@ -1428,12 +1434,6 @@
     document.getElementById('gate').style.display = 'none';
     document.getElementById('auth-action').style.display = '';
     if (LOCAL_PREVIEW) document.getElementById('local-preview-note').hidden = false;
-    if (LOCAL_PREVIEW) {
-      const loginBase = document.querySelector('.gate-login').href;
-      const loginUrl = new URL(loginBase);
-      loginUrl.searchParams.set('return', location.origin + location.pathname);
-      document.querySelector('.gate-login').href = loginUrl.toString();
-    }
     loadData();
     setInterval(loadPullLog, 3000);
     setInterval(refreshPullLogActivity, 15000);
