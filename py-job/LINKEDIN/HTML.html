@@ -930,6 +930,10 @@
     const container = document.getElementById('chart-svg-wrap');
     if (!container) return;
     const data = [..._snapshotLog].reverse();
+    if (!data.length) {
+      container.innerHTML = '<p class="chart-empty">Loading snapshot data…</p>';
+      return;
+    }
     if (data.length < 2) {
       container.innerHTML = '<p class="chart-empty">Not enough data to show a graph yet.</p>';
       return;
@@ -1043,6 +1047,7 @@
           (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
         _snapshotPage = 1;
         renderSnapshots();
+        if (document.getElementById('chart-tab')?.getAttribute('aria-selected') === 'true') renderChart();
       })
       .catch(err => {
         console.error('loadLogs failed:', err);
