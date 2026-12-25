@@ -238,9 +238,11 @@
     .log-panel td, .log-panel th { padding: 7px 12px; }
     .log-panel th { cursor: default; }
     .log-num { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .log-num.pos { color: var(--c-green); }
+    .log-num.pos  { color: var(--c-green); }
     .log-num.warn { color: var(--c-yellow); }
     .log-num.zero { color: var(--c-muted); }
+    .log-num.pending  { color: var(--c-accent); }
+    .log-num.archived { color: var(--c-muted); }
     .snapshot-delta { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .snapshot-delta.up { color: var(--c-green); }
     .snapshot-delta.down { color: var(--c-red); }
@@ -941,7 +943,8 @@
       const arrowUp   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>`;
       const arrowDown = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="5" x2="19" y2="19"/><polyline points="10 19 19 19 19 10"/></svg>`;
       const delta = change ? `<span class="snapshot-delta ${change > 0 ? 'up' : 'down'}" title="Change from previous snapshot">${change > 0 ? arrowUp : arrowDown}${Math.abs(change)}</span>` : '';
-      return `<td>${logNum(value, value > 0 ? (key === 'reviewed' ? 'warn' : 'pos') : 'zero')}${delta}</td>`;
+      const cls = value > 0 ? ({ pending: 'pending', reviewed: 'warn', archived: 'archived' }[key] ?? 'pos') : 'zero';
+      return `<td>${logNum(value, cls)}${delta}</td>`;
     }).join('');
   }
 
@@ -965,7 +968,7 @@
     const iH = H - PAD.top - PAD.bottom;
     const series = [
       { key: 'applied',  color: '#3fb950', label: 'Applied' },
-      { key: 'pending',  color: '#d29922', label: 'Pending' },
+      { key: 'pending',  color: '#1f6feb', label: 'Pending' },
       { key: 'reviewed', color: '#58a6ff', label: 'Reviewed' },
       { key: 'archived', color: '#8b949e', label: 'Archived' },
     ];
