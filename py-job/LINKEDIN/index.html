@@ -238,16 +238,12 @@
     .log-panel td, .log-panel th { padding: 7px 12px; }
     .log-panel th { cursor: default; }
     .log-num { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .log-num.pos  { color: var(--c-green); }
-    .log-num.warn { color: var(--c-yellow); }
-    .log-num.zero { color: var(--c-muted); }
-    .snap-applied .log-num.val  { color: var(--c-green); }
-    .snap-pending .log-num.val  { color: var(--c-accent); }
-    .snap-review  .log-num.val  { color: var(--c-yellow); }
-    .snap-archive .log-num.val  { color: var(--c-muted); }
-    .snap-scrape  .log-num.val  { color: var(--c-text); }
-    .snap-delete  .log-num.val  { color: var(--c-red); }
-    .snap-refresh .log-num.val  { color: var(--c-muted); }
+    .log-num.pos      { color: var(--c-green); }
+    .log-num.warn     { color: var(--c-yellow); }
+    .log-num.zero     { color: var(--c-muted); }
+    .log-num.pending  { color: var(--c-accent); }
+    .log-num.archived { color: var(--c-muted); }
+    .log-num.deleted  { color: var(--c-red); }
     .snapshot-delta { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .snapshot-delta.up { color: var(--c-green); }
     .snapshot-delta.down { color: var(--c-red); }
@@ -948,7 +944,10 @@
       const arrowUp   = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>`;
       const arrowDown = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="5" x2="19" y2="19"/><polyline points="10 19 19 19 19 10"/></svg>`;
       const delta = change ? `<span class="snapshot-delta ${change > 0 ? 'up' : 'down'}" title="Change from previous snapshot">${change > 0 ? arrowUp : arrowDown}${Math.abs(change)}</span>` : '';
-      return `<td>${logNum(value, value > 0 ? 'val' : 'zero')}${delta}</td>`;
+      const cls = value > 0
+        ? ({ pending: 'pending', reviewed: 'warn', applied: 'pos', archived: 'archived', deleted: 'deleted' }[key] ?? 'pos')
+        : 'zero';
+      return `<td>${logNum(value, cls)}${delta}</td>`;
     }).join('');
   }
 
@@ -1041,7 +1040,7 @@
       const prev = _snapshotLog[start + index + 1];
       const diff = prev ? Date.parse(r.timestamp) - Date.parse(prev.timestamp) : 0;
       const diffStr = diff > 0 ? fmtTimeDiff(diff) : '';
-      return `<tr class="snap-${escapeHtml(r.type ?? '')}"><td class="muted">${escapeHtml(fmtDateTime(r.timestamp))}${diffStr ? `<span class="snapshot-time-diff">+${escapeHtml(diffStr)}</span>` : ''}</td><td>${snapshotTypeLabel(r.type)}</td><td>${snapshotModeLabel(r.mode)}</td>${snapshotCells(r, prev)}</tr>`;
+      return `<tr><td class="muted">${escapeHtml(fmtDateTime(r.timestamp))}${diffStr ? `<span class="snapshot-time-diff">+${escapeHtml(diffStr)}</span>` : ''}</td><td>${snapshotTypeLabel(r.type)}</td><td>${snapshotModeLabel(r.mode)}</td>${snapshotCells(r, prev)}</tr>`;
     }).join('') : '<tr><td colspan="8" class="log-no-pat">No snapshots yet</td></tr>';
     document.getElementById('snapshot-pagination').hidden = !_snapshotLog.length;
     document.getElementById('snapshot-page-label').textContent = `Page ${_snapshotPage} of ${pages}`;
