@@ -161,13 +161,16 @@
     .local-preview-note { border: 1px solid var(--c-border); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; color: var(--c-muted); font-size: 14px; }
     .local-preview-note a { color: var(--c-accent); }
 
-    .stats { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stats-bar { margin-bottom: 24px; }
+    .stats-bar-header { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    @media (max-width: 700px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 420px) { .stats { grid-template-columns: repeat(2, 1fr); } }
     .stat-card {
       background: var(--c-surface);
       border: 1px solid var(--c-border);
       border-radius: 8px;
       padding: 14px 20px;
-      min-width: 110px;
       cursor: pointer;
       transition: border-color .15s;
     }
@@ -450,7 +453,16 @@
       </nav>
     </div>
   </div>
-  <div class="stats" id="stats"></div>
+  <div class="stats-bar">
+    <div class="stats-bar-header">
+      <div class="chart-timeline" role="group" aria-label="Stats time range">
+        <button type="button" aria-pressed="false" onclick="setStatsRange('today')">Today</button>
+        <button type="button" aria-pressed="false" onclick="setStatsRange('7d')">7d</button>
+        <button type="button" aria-pressed="true"  onclick="setStatsRange('all')">All</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
   <div class="toolbar">
     <button class="btn-archive" id="archive-btn" onclick="archiveSelected()" style="display:none" disabled>
       <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
@@ -575,7 +587,7 @@
   }
   let sessionId = sessionStorage.getItem(SESSION_KEY) || '';
   let jobs = [], filter = 'all', sortK = 'updated_at', sortAsc = false;
-  let jobSearch = '';
+  let jobSearch = '', _statsRange = 'all';
   let _pullLogLoading = false;
   let pullLogNewestFirst = false;
   const _collapsedPullRuns = new Set();
@@ -677,13 +689,26 @@
     } catch { return ''; }
   }
 
+  function statsRangeJobs() {
+    if (_statsRange === 'all') return jobs;
+    const now = Date.now();
+    const cutoff = _statsRange === 'today'
+      ? new Date(new Date().toDateString()).getTime()
+      : now - 7 * 86400000;
+    return jobs.filter(j => {
+      const d = Date.parse(j.scraped_at || j.applied_at || j.updated_at);
+      return Number.isFinite(d) && d >= cutoff;
+    });
+  }
+
   function renderStats() {
+    const src = statsRangeJobs();
     const c = {
-      all:            jobs.length,
-      pending:        jobs.filter(j => j.status === 'pending').length,
-      'needs-review': jobs.filter(j => j.status === 'needs-review' || j.status === 'failed').length,
-      applied:        jobs.filter(j => j.status === 'applied').length,
-      archived:       jobs.filter(j => j.status === 'archived').length,
+      all:            src.length,
+      pending:        src.filter(j => j.status === 'pending').length,
+      'needs-review': src.filter(j => j.status === 'needs-review' || j.status === 'failed').length,
+      applied:        src.filter(j => j.status === 'applied').length,
+      archived:       src.filter(j => j.status === 'archived').length,
     };
     document.getElementById('stats').innerHTML = Object.keys(CARD_LBL).map(k =>
       `<div class="stat-card ${CARD_CLS[k]}${filter===k?' active':''}" onclick="setFilter('${k}')">
@@ -691,6 +716,14 @@
         <div class="count">${c[k]??0}</div>
       </div>`
     ).join('');
+  }
+
+  function setStatsRange(r) {
+    _statsRange = r;
+    document.querySelectorAll('.stats-bar .chart-timeline button').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.textContent.trim().toLowerCase() === r));
+    });
+    renderStats();
   }
 
   function searchPattern() {
