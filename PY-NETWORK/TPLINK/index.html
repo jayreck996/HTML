@@ -78,6 +78,11 @@
     .b-wireless { background: rgba(88,166,255,.12);  color: var(--c-accent); }
     .b-wired    { background: rgba(139,148,158,.14); color: var(--c-muted); }
 
+    .l1-section { margin-bottom: 24px; }
+    .l1-section-title { font-size: 11px; font-weight: 600; color: var(--c-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .signal-bar { display: inline-flex; gap: 3px; align-items: flex-end; }
+    .signal-pip { width: 6px; border-radius: 2px; background: var(--c-border); }
+
     .log-list { font-size: 12px; font-family: ui-monospace, monospace; }
     .log-entry { display: flex; gap: 14px; align-items: baseline; padding: 9px 14px; border-bottom: 1px solid var(--c-border); }
     .log-entry:last-child { border-bottom: 0; }
@@ -111,9 +116,10 @@
     <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
   </svg>
   <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-    <button class="dashboard-tab" id="tab-nodes"   role="tab" aria-selected="true"  aria-controls="panel-nodes"   onclick="selectTab('nodes')">Nodes</button>
-    <button class="dashboard-tab" id="tab-clients" role="tab" aria-selected="false" aria-controls="panel-clients" onclick="selectTab('clients')">Clients</button>
-    <button class="dashboard-tab" id="tab-log"     role="tab" aria-selected="false" aria-controls="panel-log"     onclick="selectTab('log')">Log</button>
+    <button class="dashboard-tab" id="tab-l3"  role="tab" aria-selected="true"  aria-controls="panel-l3"  onclick="selectTab('l3')">L3</button>
+    <button class="dashboard-tab" id="tab-l2"  role="tab" aria-selected="false" aria-controls="panel-l2"  onclick="selectTab('l2')">L2</button>
+    <button class="dashboard-tab" id="tab-l1"  role="tab" aria-selected="false" aria-controls="panel-l1"  onclick="selectTab('l1')">L1</button>
+    <button class="dashboard-tab" id="tab-log" role="tab" aria-selected="false" aria-controls="panel-log" onclick="selectTab('log')">Log</button>
   </nav>
   <span class="sub" id="updated"></span>
   <button class="auth-action" id="auth-action" onclick="signOut()">Sign out</button>
@@ -151,26 +157,53 @@
     </button>
   </div>
 
-  <section id="panel-nodes" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-nodes">
+  <!-- L3 — Network layer: nodes, IPs, WAN routing -->
+  <section id="panel-l3" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-l3">
     <div class="table-wrap">
-      <div class="msg" id="msg-nodes">Loading…</div>
-      <table id="tbl-nodes" style="display:none">
-        <thead><tr><th>Nickname</th><th>Role</th><th>Model</th><th>IP</th><th>Status</th><th>HW</th><th>SW</th><th>MAC</th></tr></thead>
-        <tbody id="tbody-nodes"></tbody>
+      <div class="msg" id="msg-l3">Loading…</div>
+      <table id="tbl-l3" style="display:none">
+        <thead><tr><th>Nickname</th><th>Role</th><th>IP Address</th><th>Status</th><th>Model</th><th>SW Version</th><th>MAC</th></tr></thead>
+        <tbody id="tbody-l3"></tbody>
       </table>
     </div>
   </section>
 
-  <section id="panel-clients" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-clients" hidden>
+  <!-- L2 — Data Link layer: clients, MACs, band associations, throughput -->
+  <section id="panel-l2" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-l2" hidden>
     <div class="table-wrap">
-      <div class="msg" id="msg-clients">Loading…</div>
-      <table id="tbl-clients" style="display:none">
-        <thead><tr><th>Name</th><th>IP</th><th>Interface</th><th>Band</th><th>↑ kbps</th><th>↓ kbps</th><th>MAC</th></tr></thead>
-        <tbody id="tbody-clients"></tbody>
+      <div class="msg" id="msg-l2">Loading…</div>
+      <table id="tbl-l2" style="display:none">
+        <thead><tr><th>Device</th><th>MAC</th><th>Band</th><th>Interface</th><th>&#8593; kbps</th><th>&#8595; kbps</th><th>IP</th></tr></thead>
+        <tbody id="tbody-l2"></tbody>
       </table>
     </div>
   </section>
 
+  <!-- L1 — Physical layer: signal strength per node, radio channel/width -->
+  <section id="panel-l1" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-l1" hidden>
+    <div class="l1-section">
+      <div class="l1-section-title">Mesh Signal Strength</div>
+      <div class="table-wrap">
+        <div class="msg" id="msg-l1-signal">Loading…</div>
+        <table id="tbl-l1-signal" style="display:none">
+          <thead><tr><th>Node</th><th>Role</th><th>2.4 GHz</th><th>5 GHz</th><th>6 GHz</th></tr></thead>
+          <tbody id="tbody-l1-signal"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="l1-section">
+      <div class="l1-section-title">Radio Configuration</div>
+      <div class="table-wrap">
+        <div class="msg" id="msg-l1-wlan">Loading…</div>
+        <table id="tbl-l1-wlan" style="display:none">
+          <thead><tr><th>Band</th><th>Channel</th><th>Width</th><th>Mode</th><th>Enabled</th></tr></thead>
+          <tbody id="tbody-l1-wlan"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Log — operational poll history -->
   <section id="panel-log" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-log" hidden>
     <div class="table-wrap">
       <div class="msg" id="msg-log">Loading…</div>
@@ -181,10 +214,10 @@
 </div>
 
 <script>
-  const API_URL    = 'https://toml.toigroup.co.nz/py-network';
+  const API_URL     = 'https://toml.toigroup.co.nz/py-network';
   const SESSION_KEY = 'py-network-session';
   const LOCAL_PREVIEW = ['localhost','127.0.0.1','::1'].includes(location.hostname);
-  let sessionId = null, _nodes = [], _clients = [], _logLoaded = false;
+  let sessionId = null, _nodes = [], _clients = [], _logLoaded = false, _l1Loaded = false;
 
   // ── Theme ──────────────────────────────────────────────────────────────────
   function toggleTheme() {
@@ -217,9 +250,9 @@
     if (LOCAL_PREVIEW) {
       document.getElementById('auth-gate').hidden = true;
       document.getElementById('app').hidden = false;
-      document.getElementById('msg-nodes').textContent = 'Local preview — sign in on the published dashboard to load data.';
-      document.getElementById('msg-clients').textContent = 'Local preview — sign in on the published dashboard to load data.';
-      document.getElementById('msg-log').textContent = 'Local preview — sign in on the published dashboard to load data.';
+      ['msg-l3','msg-l2','msg-l1-signal','msg-l1-wlan','msg-log'].forEach(id => {
+        document.getElementById(id).textContent = 'Local preview — sign in on the published dashboard to load data.';
+      });
       return;
     }
     document.getElementById('auth-gate').hidden = false;
@@ -273,45 +306,57 @@
     return isNaN(d) ? s : d.toLocaleString('en-NZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   }
 
-  function asBool(v) {
-    return v==='True'||v==='true'||v===true||v==='1';
+  function asBool(v) { return v==='True'||v==='true'||v===true||v==='1'; }
+
+  function signalBars(val) {
+    const n = parseInt(val, 10) || 0;
+    const colors = ['var(--c-border)', 'var(--c-red)', 'var(--c-yellow)', 'var(--c-green)'];
+    const heights = [8, 8, 11, 14];
+    const pips = [1,2,3].map(i => {
+      const active = n >= i;
+      const color  = active ? colors[i] : 'var(--c-border)';
+      return `<span class="signal-pip" style="height:${heights[i]}px;background:${color}"></span>`;
+    }).join('');
+    return `<span class="signal-bar">${pips}</span>&nbsp;<span style="color:var(--c-muted);font-size:11px">${n}/3</span>`;
   }
 
   // ── Tabs ───────────────────────────────────────────────────────────────────
-  const TABS = ['nodes','clients','log'];
+  const TABS = ['l3','l2','l1','log'];
   function selectTab(name) {
     TABS.forEach(t => {
       document.getElementById(`tab-${t}`).setAttribute('aria-selected', String(t===name));
       document.getElementById(`panel-${t}`).hidden = t !== name;
     });
     if (name === 'log' && !_logLoaded) loadLog();
+    if (name === 'l1'  && !_l1Loaded)  loadL1();
   }
 
   // ── Data ───────────────────────────────────────────────────────────────────
   function loadAll() {
     const btn = document.getElementById('refresh-btn');
     btn.classList.add('spinning');
-    Promise.all([loadNodes(), loadClients(), loadSites()])
+    Promise.all([loadL3(), loadL2(), loadSites()])
       .finally(() => btn.classList.remove('spinning'));
+    if (_l1Loaded) { _l1Loaded = false; loadL1(); }
   }
 
-  async function loadNodes() {
+  async function loadL3() {
     try {
       const { text } = await api('/api/devices');
       _nodes = parseCSV(text);
-      renderNodes();
+      renderL3();
     } catch(e) {
-      document.getElementById('msg-nodes').textContent = e.message || 'Could not load nodes.';
+      document.getElementById('msg-l3').textContent = e.message || 'Could not load nodes.';
     }
   }
 
-  async function loadClients() {
+  async function loadL2() {
     try {
       const { text } = await api('/api/clients');
       _clients = parseCSV(text);
-      renderClients();
+      renderL2();
     } catch(e) {
-      document.getElementById('msg-clients').textContent = e.message || 'Could not load clients.';
+      document.getElementById('msg-l2').textContent = e.message || 'Could not load clients.';
     }
   }
 
@@ -334,6 +379,29 @@
         document.getElementById('updated').textContent = 'Polled ' + ts;
       }
     } catch {}
+  }
+
+  async function loadL1() {
+    _l1Loaded = true;
+    renderL1Signal();
+    const msgWlan = document.getElementById('msg-l1-wlan');
+    const tblWlan = document.getElementById('tbl-l1-wlan');
+    msgWlan.textContent = 'Loading…'; msgWlan.style.display = ''; tblWlan.style.display = 'none';
+    try {
+      const { text } = await api('/api/wlan');
+      const rows = parseCSV(text);
+      if (!rows.length) { msgWlan.textContent = 'No radio config yet — run a poll first.'; return; }
+      document.getElementById('tbody-l1-wlan').innerHTML = rows.map(r => `<tr>
+        <td><strong>${esc(r.band||'—')}</strong></td>
+        <td class="muted">${esc(r.channel||'—')}</td>
+        <td class="muted">${esc(r.channel_width||'—')}</td>
+        <td class="muted">${esc(r.mode||'—')}</td>
+        <td>${asBool(r.enabled) ? '<span class="badge b-online">on</span>' : '<span class="badge b-slave">off</span>'}</td>
+      </tr>`).join('');
+      msgWlan.style.display = 'none'; tblWlan.style.display = '';
+    } catch(e) {
+      msgWlan.textContent = e.message || 'Could not load radio config.';
+    }
   }
 
   async function loadLog() {
@@ -360,43 +428,60 @@
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────
-  function renderNodes() {
-    const tbl = document.getElementById('tbl-nodes'), msg = document.getElementById('msg-nodes');
+  function renderL3() {
+    const tbl = document.getElementById('tbl-l3'), msg = document.getElementById('msg-l3');
     if (!_nodes.length) { tbl.style.display='none'; msg.style.display=''; msg.textContent='No nodes found.'; return; }
     document.getElementById('stat-nodes').textContent = _nodes.length;
-    document.getElementById('tbody-nodes').innerHTML = _nodes.map(n => {
+    document.getElementById('tbody-l3').innerHTML = _nodes.map(n => {
       const on = asBool(n.online);
       return `<tr>
         <td><strong>${esc(n.nickname||n.mac||'—')}</strong></td>
         <td><span class="badge ${n.role==='master'?'b-master':'b-slave'}">${esc(n.role||'—')}</span></td>
-        <td class="muted">${esc(n.model||'—')}</td>
         <td class="muted">${esc(n.ip||'—')}</td>
         <td><span class="badge ${on?'b-online':'b-offline'}">${on?'online':'offline'}</span></td>
-        <td class="muted">${esc(n.hw_ver||'—')}</td>
+        <td class="muted">${esc(n.model||'—')}</td>
         <td class="muted">${esc(n.sw_ver||'—')}</td>
         <td class="mono">${esc(n.mac||'—')}</td>
       </tr>`;
     }).join('');
     tbl.style.display=''; msg.style.display='none';
+    if (_l1Loaded) renderL1Signal();
   }
 
-  function renderClients() {
-    const tbl = document.getElementById('tbl-clients'), msg = document.getElementById('msg-clients');
+  function renderL2() {
+    const tbl = document.getElementById('tbl-l2'), msg = document.getElementById('msg-l2');
     if (!_clients.length) { tbl.style.display='none'; msg.style.display=''; msg.textContent='No clients found.'; return; }
     document.getElementById('stat-clients').textContent = _clients.length;
-    document.getElementById('tbody-clients').innerHTML = _clients.map(c => {
+    document.getElementById('tbody-l2').innerHTML = _clients.map(c => {
       const iface = c.interface||'';
       const band  = c.band==='band2_4'?'2.4 GHz':c.band==='band5'?'5 GHz':(c.band||'—');
       return `<tr>
         <td><strong>${esc(c.name||'(unknown)')}</strong></td>
-        <td class="muted">${esc(c.ip||'—')}</td>
-        <td><span class="badge ${iface==='wireless'?'b-wireless':'b-wired'}">${esc(iface||'—')}</span></td>
+        <td class="mono">${esc(c.mac||'—')}</td>
         <td class="muted">${esc(band)}</td>
+        <td><span class="badge ${iface==='wireless'?'b-wireless':'b-wired'}">${esc(iface||'—')}</span></td>
         <td class="muted">${esc(c.up_kbps||'0')}</td>
         <td class="muted">${esc(c.down_kbps||'0')}</td>
-        <td class="mono">${esc(c.mac||'—')}</td>
+        <td class="muted">${esc(c.ip||'—')}</td>
       </tr>`;
     }).join('');
+    tbl.style.display=''; msg.style.display='none';
+  }
+
+  function renderL1Signal() {
+    const tbl = document.getElementById('tbl-l1-signal'), msg = document.getElementById('msg-l1-signal');
+    if (!_nodes.length) {
+      tbl.style.display='none'; msg.style.display='';
+      msg.textContent = 'No node data yet — open L3 tab first or refresh.';
+      return;
+    }
+    document.getElementById('tbody-l1-signal').innerHTML = _nodes.map(n => `<tr>
+      <td><strong>${esc(n.nickname||n.mac||'—')}</strong></td>
+      <td><span class="badge ${n.role==='master'?'b-master':'b-slave'}">${esc(n.role||'—')}</span></td>
+      <td>${signalBars(n.signal_2g||'0')}</td>
+      <td>${signalBars(n.signal_5g||'0')}</td>
+      <td>${signalBars(n.signal_6g||'0')}</td>
+    </tr>`).join('');
     tbl.style.display=''; msg.style.display='none';
   }
 
