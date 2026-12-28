@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>py-network — Network Dashboard</title>
+  <style>
+    :root {
+      --c-bg:       #0d1117; --c-surface:  #161b22; --c-surface2: #21262d;
+      --c-hover:    #1c2128; --c-border:   #30363d; --c-text:     #e6edf3;
+      --c-muted:    #8b949e; --c-accent:   #58a6ff; --c-green:    #3fb950;
+      --c-green-28: rgba(63,185,80,.28); --c-yellow: #d29922; --c-red: #f85149;
+      --c-btn-green: #238636; --c-btn-green-h: #2ea043;
+    }
+    [data-theme="light"] {
+      --c-bg:       #ffffff; --c-surface:  #f6f8fa; --c-surface2: #eaeef2;
+      --c-hover:    #f3f6f9; --c-border:   #d0d7de; --c-text:     #1f2328;
+      --c-muted:    #636e7b; --c-accent:   #0969da; --c-green:    #1a7f37;
+      --c-green-28: rgba(26,127,55,.28); --c-yellow: #9a6700; --c-red: #cf222e;
+      --c-btn-green: #1a7f37; --c-btn-green-h: #218a3a;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--c-bg); color: var(--c-text); min-height: 100vh; }
+
+    header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    .logo { fill: var(--c-accent); flex-shrink: 0; }
+    .dashboard-tabs { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+    .dashboard-tab { display: inline-flex; align-items: center; padding: 9px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--c-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .dashboard-tab:hover { color: var(--c-text); }
+    .dashboard-tab[aria-selected="true"] { color: var(--c-accent); border-bottom-color: var(--c-accent); }
+    .dashboard-tab-panel[hidden] { display: none; }
+    .sub { font-size: 12px; color: var(--c-muted); flex-shrink: 0; }
+    .btn-theme { background: none; border: 1px solid var(--c-border); border-radius: 6px; padding: 5px 7px; cursor: pointer; color: var(--c-muted); display: flex; align-items: center; }
+    .btn-theme:hover { color: var(--c-text); }
+    [data-theme="light"] .icon-sun { display: none; }
+    :root:not([data-theme="light"]) .icon-moon { display: none; }
+    .auth-action { background: none; border: 1px solid var(--c-border); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; color: var(--c-muted); }
+    .auth-action:hover { color: var(--c-text); }
+
+    .auth-gate { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 16px; text-align: center; padding: 24px; }
+    .auth-gate h2 { font-size: 18px; }
+    .auth-gate p  { font-size: 13px; color: var(--c-muted); }
+    .gate-login { background: var(--c-btn-green); color: #fff; border: none; border-radius: 6px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+    .gate-login:hover { background: var(--c-btn-green-h); }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .stat-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 8px; padding: 14px 18px; min-width: 130px; flex: 1; }
+    .stat-card .label { font-size: 11px; color: var(--c-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+    .stat-card .value { font-size: 22px; font-weight: 700; }
+    .stat-card .value.online  { color: var(--c-green); }
+    .stat-card .value.offline { color: var(--c-red); }
+    .stat-card .value.muted   { color: var(--c-muted); font-size: 13px; padding-top: 5px; font-weight: 400; }
+
+    .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .btn-action { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--c-text); display: flex; align-items: center; gap: 6px; }
+    .btn-action:hover { background: var(--c-hover); }
+    .btn-action.spinning svg, .btn-action.spinning #refresh-icon { animation: spin .8s linear infinite; }
+    .btn-action.running { opacity: .65; cursor: not-allowed; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--c-border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { background: var(--c-surface); padding: 10px 14px; text-align: left; color: var(--c-muted); font-weight: 600; border-bottom: 1px solid var(--c-border); white-space: nowrap; }
+    tbody tr:hover { background: var(--c-hover); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--c-border); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.muted { color: var(--c-muted); }
+    td.mono  { font-family: ui-monospace, monospace; font-size: 11px; color: var(--c-muted); }
+    .msg { padding: 32px; text-align: center; color: var(--c-muted); font-size: 13px; }
+
+    .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .b-online   { background: rgba(63,185,80,.18);   color: var(--c-green); }
+    .b-offline  { background: rgba(248,81,73,.18);   color: var(--c-red); }
+    .b-master   { background: rgba(88,166,255,.18);  color: var(--c-accent); }
+    .b-slave    { background: rgba(139,148,158,.18); color: var(--c-muted); }
+    .b-wireless { background: rgba(88,166,255,.12);  color: var(--c-accent); }
+    .b-wired    { background: rgba(139,148,158,.14); color: var(--c-muted); }
+
+    .log-list { font-size: 12px; font-family: ui-monospace, monospace; }
+    .log-entry { display: flex; gap: 14px; align-items: baseline; padding: 9px 14px; border-bottom: 1px solid var(--c-border); }
+    .log-entry:last-child { border-bottom: 0; }
+    .log-ts { color: var(--c-muted); flex-shrink: 0; min-width: 140px; }
+    .log-wan-on  { color: var(--c-green); }
+    .log-wan-off { color: var(--c-red); }
+
+    @media (max-width: 700px) {
+      header { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+      .dashboard-tabs { order: 3; flex-basis: 100%; border-top: 1px solid var(--c-border); padding-top: 4px; }
+      .stats { gap: 8px; }
+      .stat-card { min-width: 110px; padding: 10px 12px; }
+      .stat-card .value { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="auth-gate" class="auth-gate" hidden>
+  <svg width="32" height="32" viewBox="0 0 16 16" fill="var(--c-accent)">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+  </svg>
+  <h2>py-network</h2>
+  <p>Sign in with GitHub to view your network dashboard.</p>
+  <a class="gate-login" href="https://toml.toigroup.co.nz/py-network/auth/login">Sign in with GitHub</a>
+</div>
+
+<div id="app" hidden>
+<header>
+  <svg class="logo" width="20" height="20" viewBox="0 0 16 16">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+  </svg>
+  <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="dashboard-tab" id="tab-nodes"   role="tab" aria-selected="true"  aria-controls="panel-nodes"   onclick="selectTab('nodes')">Nodes</button>
+    <button class="dashboard-tab" id="tab-clients" role="tab" aria-selected="false" aria-controls="panel-clients" onclick="selectTab('clients')">Clients</button>
+    <button class="dashboard-tab" id="tab-log"     role="tab" aria-selected="false" aria-controls="panel-log"     onclick="selectTab('log')">Log</button>
+  </nav>
+  <span class="sub" id="updated"></span>
+  <button class="auth-action" id="auth-action" onclick="signOut()">Sign out</button>
+  <button class="btn-theme" onclick="toggleTheme()" title="Toggle light/dark">
+    <svg class="icon-sun" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
+    </svg>
+    <svg class="icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
+    </svg>
+  </button>
+</header>
+
+<div class="container">
+  <div class="stats">
+    <div class="stat-card"><div class="label">Nodes</div><div class="value" id="stat-nodes">—</div></div>
+    <div class="stat-card"><div class="label">Clients</div><div class="value" id="stat-clients">—</div></div>
+    <div class="stat-card"><div class="label">WAN</div><div class="value muted" id="stat-wan">—</div></div>
+    <div class="stat-card"><div class="label">Last polled</div><div class="value muted" id="stat-polled">—</div></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-action" id="refresh-btn" onclick="loadAll()">
+      <svg id="refresh-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+        <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+      </svg>
+      Refresh
+    </button>
+    <button class="btn-action" id="poll-btn" onclick="triggerWorkflow('poll')">
+      <svg id="poll-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>
+      </svg>
+      <span id="poll-label">Poll now</span>
+    </button>
+  </div>
+
+  <section id="panel-nodes" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-nodes">
+    <div class="table-wrap">
+      <div class="msg" id="msg-nodes">Loading…</div>
+      <table id="tbl-nodes" style="display:none">
+        <thead><tr><th>Nickname</th><th>Role</th><th>Model</th><th>IP</th><th>Status</th><th>HW</th><th>SW</th><th>MAC</th></tr></thead>
+        <tbody id="tbody-nodes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-clients" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-clients" hidden>
+    <div class="table-wrap">
+      <div class="msg" id="msg-clients">Loading…</div>
+      <table id="tbl-clients" style="display:none">
+        <thead><tr><th>Name</th><th>IP</th><th>Interface</th><th>Band</th><th>↑ kbps</th><th>↓ kbps</th><th>MAC</th></tr></thead>
+        <tbody id="tbody-clients"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="panel-log" class="dashboard-tab-panel" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="table-wrap">
+      <div class="msg" id="msg-log">Loading…</div>
+      <div class="log-list" id="log-list" hidden></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+  const API_URL    = 'https://toml.toigroup.co.nz/py-network';
+  const SESSION_KEY = 'py-network-session';
+  const LOCAL_PREVIEW = ['localhost','127.0.0.1','::1'].includes(location.hostname);
+  let sessionId = null, _nodes = [], _clients = [], _logLoaded = false;
+
+  // ── Theme ──────────────────────────────────────────────────────────────────
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? '' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next || 'dark');
+  }
+  if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme','light');
+
+  // ── Auth ───────────────────────────────────────────────────────────────────
+  function readSessionFromHash() {
+    const m = location.hash.match(/gh_session=([a-f0-9]{64})/i);
+    if (m) { sessionStorage.setItem(SESSION_KEY, m[1]); history.replaceState(null,'',location.pathname); }
+  }
+
+  async function checkAuth() {
+    readSessionFromHash();
+    sessionId = sessionStorage.getItem(SESSION_KEY);
+    if (!sessionId) { showGate(); return; }
+    try {
+      const r = await api('/api/session');
+      if (!r.authenticated) { sessionStorage.removeItem(SESSION_KEY); showGate(); return; }
+    } catch { showGate(); return; }
+    document.getElementById('auth-gate').hidden = true;
+    document.getElementById('app').hidden = false;
+    loadAll();
+  }
+
+  function showGate() {
+    if (LOCAL_PREVIEW) {
+      document.getElementById('auth-gate').hidden = true;
+      document.getElementById('app').hidden = false;
+      document.getElementById('msg-nodes').textContent = 'Local preview — sign in on the published dashboard to load data.';
+      document.getElementById('msg-clients').textContent = 'Local preview — sign in on the published dashboard to load data.';
+      document.getElementById('msg-log').textContent = 'Local preview — sign in on the published dashboard to load data.';
+      return;
+    }
+    document.getElementById('auth-gate').hidden = false;
+    document.getElementById('app').hidden = true;
+  }
+
+  async function signOut() {
+    try { await api('/auth/logout', { method: 'POST' }); } catch {}
+    sessionStorage.removeItem(SESSION_KEY);
+    showGate();
+  }
+
+  // ── API ────────────────────────────────────────────────────────────────────
+  async function api(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (sessionId) headers.Authorization = `Bearer ${sessionId}`;
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${API_URL}${path}`, { ...options, headers, cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    return data;
+  }
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  }
+
+  function splitLine(line) {
+    const out = []; let cur = '', q = false, i = 0;
+    while (i < line.length) {
+      const c = line[i];
+      if (q) { if (c==='"' && line[i+1]==='"'){cur+='"';i+=2;} else if(c==='"'){q=false;i++;} else{cur+=c;i++;} }
+      else { if(c==='"'){q=true;i++;} else if(c===','){out.push(cur);cur='';i++;} else{cur+=c;i++;} }
+    }
+    out.push(cur); return out;
+  }
+
+  function parseCSV(text) {
+    const lines = (text||'').trim().split(/\r?\n/).filter(l=>l.trim());
+    if (!lines.length) return [];
+    const hdrs = splitLine(lines[0]).map(h=>h.trim());
+    return lines.slice(1).map(line => {
+      const v = splitLine(line);
+      return Object.fromEntries(hdrs.map((h,i)=>[h,(v[i]??'').trim()]));
+    });
+  }
+
+  function fmtDateTime(s) {
+    if (!s) return '—';
+    const d = new Date(s);
+    return isNaN(d) ? s : d.toLocaleString('en-NZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  }
+
+  function asBool(v) {
+    return v==='True'||v==='true'||v===true||v==='1';
+  }
+
+  // ── Tabs ───────────────────────────────────────────────────────────────────
+  const TABS = ['nodes','clients','log'];
+  function selectTab(name) {
+    TABS.forEach(t => {
+      document.getElementById(`tab-${t}`).setAttribute('aria-selected', String(t===name));
+      document.getElementById(`panel-${t}`).hidden = t !== name;
+    });
+    if (name === 'log' && !_logLoaded) loadLog();
+  }
+
+  // ── Data ───────────────────────────────────────────────────────────────────
+  function loadAll() {
+    const btn = document.getElementById('refresh-btn');
+    btn.classList.add('spinning');
+    Promise.all([loadNodes(), loadClients(), loadSites()])
+      .finally(() => btn.classList.remove('spinning'));
+  }
+
+  async function loadNodes() {
+    try {
+      const { text } = await api('/api/devices');
+      _nodes = parseCSV(text);
+      renderNodes();
+    } catch(e) {
+      document.getElementById('msg-nodes').textContent = e.message || 'Could not load nodes.';
+    }
+  }
+
+  async function loadClients() {
+    try {
+      const { text } = await api('/api/clients');
+      _clients = parseCSV(text);
+      renderClients();
+    } catch(e) {
+      document.getElementById('msg-clients').textContent = e.message || 'Could not load clients.';
+    }
+  }
+
+  async function loadSites() {
+    try {
+      const { text } = await api('/api/sites');
+      const rows = parseCSV(text);
+      const site = rows[0] || {};
+      document.getElementById('stat-nodes').textContent = site.node_count || _nodes.length || '—';
+      document.getElementById('stat-clients').textContent = site.client_count || _clients.length || '—';
+      const wanEl = document.getElementById('stat-wan');
+      if (site.wan_online !== undefined && site.wan_online !== '') {
+        const on = asBool(site.wan_online);
+        wanEl.textContent = on ? 'Online' : 'Offline';
+        wanEl.className = 'value ' + (on ? 'online' : 'offline');
+      }
+      if (site.polled_at) {
+        const ts = fmtDateTime(site.polled_at);
+        document.getElementById('stat-polled').textContent = ts;
+        document.getElementById('updated').textContent = 'Polled ' + ts;
+      }
+    } catch {}
+  }
+
+  async function loadLog() {
+    _logLoaded = true;
+    const msgEl = document.getElementById('msg-log');
+    const listEl = document.getElementById('log-list');
+    msgEl.textContent = 'Loading…'; msgEl.hidden = false; listEl.hidden = true;
+    try {
+      const { records } = await api('/api/poll-log');
+      if (!records || !records.length) { msgEl.textContent = 'No poll events yet.'; return; }
+      listEl.innerHTML = records.map(r => {
+        const wan = r.wan_online;
+        const wanCls = wan===true||wan==='True'||wan==='true' ? 'log-wan-on' : wan===false||wan==='False'||wan==='false' ? 'log-wan-off' : '';
+        const wanTxt = wan===true||wan==='True'||wan==='true' ? 'wan=online' : wan===false||wan==='False'||wan==='false' ? 'wan=offline' : 'wan=?';
+        return `<div class="log-entry">
+          <span class="log-ts">${esc(fmtDateTime(r.timestamp))}</span>
+          <span>${esc(r.node_count??'?')} nodes · ${esc(r.client_count??'?')} clients · <span class="${wanCls}">${wanTxt}</span> · run ${esc(r.run_id??'?')}</span>
+        </div>`;
+      }).join('');
+      msgEl.hidden = true; listEl.hidden = false;
+    } catch(e) {
+      msgEl.textContent = e.message || 'Could not load log.';
+    }
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function renderNodes() {
+    const tbl = document.getElementById('tbl-nodes'), msg = document.getElementById('msg-nodes');
+    if (!_nodes.length) { tbl.style.display='none'; msg.style.display=''; msg.textContent='No nodes found.'; return; }
+    document.getElementById('stat-nodes').textContent = _nodes.length;
+    document.getElementById('tbody-nodes').innerHTML = _nodes.map(n => {
+      const on = asBool(n.online);
+      return `<tr>
+        <td><strong>${esc(n.nickname||n.mac||'—')}</strong></td>
+        <td><span class="badge ${n.role==='master'?'b-master':'b-slave'}">${esc(n.role||'—')}</span></td>
+        <td class="muted">${esc(n.model||'—')}</td>
+        <td class="muted">${esc(n.ip||'—')}</td>
+        <td><span class="badge ${on?'b-online':'b-offline'}">${on?'online':'offline'}</span></td>
+        <td class="muted">${esc(n.hw_ver||'—')}</td>
+        <td class="muted">${esc(n.sw_ver||'—')}</td>
+        <td class="mono">${esc(n.mac||'—')}</td>
+      </tr>`;
+    }).join('');
+    tbl.style.display=''; msg.style.display='none';
+  }
+
+  function renderClients() {
+    const tbl = document.getElementById('tbl-clients'), msg = document.getElementById('msg-clients');
+    if (!_clients.length) { tbl.style.display='none'; msg.style.display=''; msg.textContent='No clients found.'; return; }
+    document.getElementById('stat-clients').textContent = _clients.length;
+    document.getElementById('tbody-clients').innerHTML = _clients.map(c => {
+      const iface = c.interface||'';
+      const band  = c.band==='band2_4'?'2.4 GHz':c.band==='band5'?'5 GHz':(c.band||'—');
+      return `<tr>
+        <td><strong>${esc(c.name||'(unknown)')}</strong></td>
+        <td class="muted">${esc(c.ip||'—')}</td>
+        <td><span class="badge ${iface==='wireless'?'b-wireless':'b-wired'}">${esc(iface||'—')}</span></td>
+        <td class="muted">${esc(band)}</td>
+        <td class="muted">${esc(c.up_kbps||'0')}</td>
+        <td class="muted">${esc(c.down_kbps||'0')}</td>
+        <td class="mono">${esc(c.mac||'—')}</td>
+      </tr>`;
+    }).join('');
+    tbl.style.display=''; msg.style.display='none';
+  }
+
+  // ── Workflow trigger ───────────────────────────────────────────────────────
+  const SVG_BOLT  = '<path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>';
+  const SVG_SPIN  = '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".25"/><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8 1.5A6.5 6.5 0 0 1 14.5 8"/>';
+  const SVG_CHECK = '<path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>';
+
+  async function triggerWorkflow(step) {
+    const btn = document.getElementById('poll-btn');
+    const icon = document.getElementById('poll-icon');
+    const lbl = document.getElementById('poll-label');
+    if (btn.classList.contains('running')) return;
+    btn.classList.add('running'); icon.innerHTML = SVG_SPIN; lbl.textContent = 'Dispatching…';
+    try {
+      await api('/api/workflows/dispatch', {
+        method: 'POST',
+        body: JSON.stringify({ workflow: 'py-network.yml', step }),
+      });
+      icon.innerHTML = SVG_CHECK; lbl.textContent = 'Dispatched';
+      setTimeout(() => { icon.innerHTML = SVG_BOLT; lbl.textContent = 'Poll now'; btn.classList.remove('running'); }, 4000);
+    } catch(e) {
+      icon.innerHTML = SVG_BOLT; lbl.textContent = 'Poll now'; btn.classList.remove('running');
+    }
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  checkAuth();
+</script>
+</body>
+</html>
