@@ -342,7 +342,7 @@
 
   async function loadL3() {
     try {
-      const { text } = await api('/api/devices');
+      const { text } = await api('/api/l3');
       _nodes = parseCSV(text);
       renderL3();
     } catch(e) {
@@ -352,7 +352,7 @@
 
   async function loadL2() {
     try {
-      const { text } = await api('/api/clients');
+      const { text } = await api('/api/l2');
       _clients = parseCSV(text);
       renderL2();
     } catch(e) {
@@ -388,7 +388,7 @@
     const tblWlan = document.getElementById('tbl-l1-wlan');
     msgWlan.textContent = 'Loading…'; msgWlan.style.display = ''; tblWlan.style.display = 'none';
     try {
-      const { text } = await api('/api/wlan');
+      const { text } = await api('/api/l1');
       const rows = parseCSV(text);
       if (!rows.length) { msgWlan.textContent = 'No radio config yet — run a poll first.'; return; }
       document.getElementById('tbody-l1-wlan').innerHTML = rows.map(r => `<tr>
