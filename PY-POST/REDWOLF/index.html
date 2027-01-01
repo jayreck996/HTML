@@ -121,6 +121,24 @@ h2 { font-size: 14px; font-weight: 600; color: #636e7b; text-transform: uppercas
 .auth-button { margin-left: auto; padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; color: #0969da; background: #fff; text-decoration: none; font-size: 13px; white-space: nowrap; }
 #auth-status { font-size: 12px; color: #636e7b; }
 header span#week-label { margin-left: 0; }
+
+.tab-bar { background: #ffffff; border-bottom: 1px solid #d0d7de; padding: 0 24px; display: flex; }
+.tab-btn { padding: 10px 16px; font-size: 13px; font-weight: 500; color: #636e7b; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.12s, border-color 0.12s; }
+.tab-btn:hover { color: #1f2328; }
+.tab-btn.active { color: #1f2328; border-bottom-color: #fd8c73; font-weight: 600; }
+.log-wrap { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+#tab-log { max-width: 1140px; margin: 24px auto; padding: 0 24px; }
+.log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.log-table th { text-align: left; font-size: 11px; font-weight: 600; color: #8c959f; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; border-bottom: 1px solid #d0d7de; }
+.log-table td { padding: 10px 12px; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+.log-table tr:last-child td { border-bottom: none; }
+.log-table tr:hover td { background: #f6f8fa; }
+.log-slug { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; font-weight: 600; color: #1f2328; }
+.log-company { font-size: 11px; color: #636e7b; }
+.log-count { font-weight: 600; color: #1a7f37; }
+.log-cached { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: #fff8c5; color: #9a6700; border: 1px solid #9a670066; }
+.log-ts { font-size: 12px; color: #636e7b; }
+.log-empty { text-align: center; padding: 48px; color: #636e7b; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -132,7 +150,12 @@ header span#week-label { margin-left: 0; }
   <span id="auth-status" aria-live="polite"></span>
   <a id="auth-button" class="auth-button" href="https://toml.toigroup.co.nz/py-post/auth/login">Sign in with GitHub</a>
 </header>
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-btn-posts">Posts</button>
+  <button class="tab-btn" id="tab-btn-log">Log</button>
+</div>
 
+<div id="tab-posts">
 <div class="layout">
   <aside class="sidebar">
     <div class="filter-toggle-bar" id="filter-toggle-bar">
@@ -188,6 +211,10 @@ header span#week-label { margin-left: 0; }
   <main id="posts-section">
     <div id="posts"><p class="loading">Loading posts…</p></div>
   </main>
+</div>
+</div>
+<div id="tab-log" style="display:none">
+  <div id="log-container"><p class="log-empty">Loading…</p></div>
 </div>
 
 <script>
@@ -678,6 +705,67 @@ async function startApp() {
     location.reload();
   });
   await load();
+}
+
+
+let logLoaded = false;
+document.getElementById('tab-btn-posts').addEventListener('click', () => {
+  document.getElementById('tab-btn-posts').classList.add('active');
+  document.getElementById('tab-btn-log').classList.remove('active');
+  document.getElementById('tab-posts').style.display = '';
+  document.getElementById('tab-log').style.display = 'none';
+});
+document.getElementById('tab-btn-log').addEventListener('click', () => {
+  document.getElementById('tab-btn-log').classList.add('active');
+  document.getElementById('tab-btn-posts').classList.remove('active');
+  document.getElementById('tab-posts').style.display = 'none';
+  document.getElementById('tab-log').style.display = '';
+  if (!logLoaded) { logLoaded = true; loadLog(); }
+});
+
+async function loadLog() {
+  const container = document.getElementById('log-container');
+  if (!sessionId) { container.innerHTML = '<p class="log-empty">Sign in to view log data.</p>'; return; }
+  container.innerHTML = '<p class="log-empty">Loading…</p>';
+  try {
+    const res = await fetch(`${API_URL}/api/log?client=${CLIENT}`, {
+      headers: { 'Authorization': `Bearer ${sessionId}` }, cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    renderLog(data.text, container);
+  } catch (e) {
+    container.innerHTML = `<p class="log-empty" style="color:#f85149">Failed to load log: ${e.message}</p>`;
+  }
+}
+
+function renderLog(text, container) {
+  const entries = [];
+  for (const line of (text || '').trim().split('\n')) {
+    const l = line.trim();
+    if (!l || l === '{}') continue;
+    try { entries.push(JSON.parse(l)); } catch {}
+  }
+  if (!entries.length) {
+    container.innerHTML = '<p class="log-empty">No log entries yet — run the pipeline to populate.</p>';
+    return;
+  }
+  const rows = entries.map(e => {
+    const ts = e.fetchedAt || e.postsFetchedAt || '';
+    const count = Array.isArray(e.recentPosts) ? e.recentPosts.length : '—';
+    const cached = e.postsRetainedFromCache ? '<span class="log-cached">from cache</span>' : '';
+    const name = escapeHtml(e.companyName || e.name || '');
+    return `<tr>
+      <td><span class="log-slug">${escapeHtml(e.slug || '')}</span>${name ? `<br><span class="log-company">${name}</span>` : ''}</td>
+      <td><span class="log-count">${count}</span></td>
+      <td><span class="log-ts">${ts ? new Date(ts).toLocaleString() : '—'}</span></td>
+      <td>${cached}</td>
+    </tr>`;
+  }).join('');
+  container.innerHTML = `<div class="log-wrap"><table class="log-table">
+    <thead><tr><th>Slug</th><th>Posts</th><th>Fetched at</th><th>Cache</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
 }
 
 if (window.__MD_CFG__) {
