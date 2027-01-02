@@ -141,6 +141,19 @@ header span#week-label { margin-left: 0; }
 .log-cached { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: #fff8c5; color: #9a6700; border: 1px solid #9a670066; }
 .log-ts { font-size: 12px; color: #636e7b; }
 .log-empty { text-align: center; padding: 48px; color: #636e7b; font-size: 13px; }
+#tab-runs { max-width: 1140px; margin: 24px auto; padding: 0 24px; }
+.run-wrap { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; }
+.run-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.run-table th { text-align: left; font-size: 11px; font-weight: 600; color: #8c959f; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; border-bottom: 1px solid #d0d7de; }
+.run-table td { padding: 10px 12px; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+.run-table tr:last-child td { border-bottom: none; }
+.run-table tr:hover td { background: #f6f8fa; }
+.run-ts { font-size: 12px; color: #636e7b; }
+.run-week { font-weight: 600; color: #1f2328; }
+.run-backend { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: #ddf4ff; color: #0550ae; border: 1px solid #54aeff66; }
+.run-count { font-weight: 600; color: #1a7f37; }
+.run-items { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: #636e7b; }
+.run-empty { text-align: center; padding: 48px; color: #636e7b; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -155,6 +168,7 @@ header span#week-label { margin-left: 0; }
 <div class="tab-bar">
   <button class="tab-btn active" id="tab-btn-posts">Posts</button>
   <button class="tab-btn" id="tab-btn-log">Log</button>
+  <button class="tab-btn" id="tab-btn-runs">Runs</button>
 </div>
 
 <div id="tab-posts">
@@ -217,6 +231,9 @@ header span#week-label { margin-left: 0; }
 </div>
 <div id="tab-log" style="display:none">
   <div id="log-container"><p class="log-empty">Loading…</p></div>
+</div>
+<div id="tab-runs" style="display:none">
+  <div id="runs-container"><p class="run-empty">Loading…</p></div>
 </div>
 
 <script>
@@ -715,14 +732,18 @@ let logLoaded = false;
 document.getElementById('tab-btn-posts').addEventListener('click', () => {
   document.getElementById('tab-btn-posts').classList.add('active');
   document.getElementById('tab-btn-log').classList.remove('active');
+  document.getElementById('tab-btn-runs').classList.remove('active');
   document.getElementById('tab-posts').style.display = '';
   document.getElementById('tab-log').style.display = 'none';
+  document.getElementById('tab-runs').style.display = 'none';
 });
 document.getElementById('tab-btn-log').addEventListener('click', () => {
   document.getElementById('tab-btn-log').classList.add('active');
   document.getElementById('tab-btn-posts').classList.remove('active');
+  document.getElementById('tab-btn-runs').classList.remove('active');
   document.getElementById('tab-posts').style.display = 'none';
   document.getElementById('tab-log').style.display = '';
+  document.getElementById('tab-runs').style.display = 'none';
   if (!logLoaded) { logLoaded = true; loadLog(); }
 });
 
@@ -780,6 +801,62 @@ if (window.__MD_CFG__) {
     document.getElementById("posts").replaceChildren(error);
   });
 }
+
+let runsLoaded = false;
+document.getElementById('tab-btn-runs').addEventListener('click', () => {
+  document.getElementById('tab-btn-runs').classList.add('active');
+  document.getElementById('tab-btn-posts').classList.remove('active');
+  document.getElementById('tab-btn-log').classList.remove('active');
+  document.getElementById('tab-posts').style.display = 'none';
+  document.getElementById('tab-log').style.display = 'none';
+  document.getElementById('tab-runs').style.display = '';
+  if (!runsLoaded) { runsLoaded = true; loadRuns(); }
+});
+
+async function loadRuns() {
+  const container = document.getElementById('runs-container');
+  if (!sessionId) { container.innerHTML = '<p class="run-empty">Sign in to view run history.</p>'; return; }
+  container.innerHTML = '<p class="run-empty">Loading…</p>';
+  try {
+    const res = await fetch(`${API_URL}/api/records?client=${CLIENT}`, {
+      headers: { 'Authorization': `Bearer ${sessionId}` }, cache: 'no-store'
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    renderRuns(data.text, container);
+  } catch (e) {
+    container.innerHTML = `<p class="run-empty" style="color:#f85149">Failed to load records: ${e.message}</p>`;
+  }
+}
+
+function renderRuns(text, container) {
+  const entries = [];
+  for (const line of (text || '').trim().split('\n')) {
+    const l = line.trim();
+    if (!l) continue;
+    try { entries.push(JSON.parse(l)); } catch {}
+  }
+  if (!entries.length) {
+    container.innerHTML = '<p class="run-empty">No runs yet — generate content to see history here.</p>';
+    return;
+  }
+  const rows = [...entries].reverse().map(e => {
+    const ts = e.runAt ? new Date(e.runAt).toLocaleString() : '—';
+    const items = Array.isArray(e.items) ? e.items.join(', ') : '—';
+    return `<tr>
+      <td><span class="run-ts">${escapeHtml(ts)}</span></td>
+      <td><span class="run-week">W${escapeHtml(String(e.week || '—'))}</span></td>
+      <td><span class="run-backend">${escapeHtml(e.backend || '—')}</span></td>
+      <td><span class="run-count">${escapeHtml(String(e.posts ?? '—'))}</span></td>
+      <td><span class="run-items">${escapeHtml(items)}</span></td>
+    </tr>`;
+  }).join('');
+  container.innerHTML = `<div class="run-wrap"><table class="run-table">
+    <thead><tr><th>Run at</th><th>Week</th><th>Backend</th><th>Posts</th><th>Items</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
 </script>
 </body>
 </html>
